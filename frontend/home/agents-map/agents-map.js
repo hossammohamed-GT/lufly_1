@@ -27,6 +27,8 @@
     Number(factoryData.dataset.longitude),
   );
   const map = L.map(mapElement, {
+    // No attribution box in the corner of the map.
+    attributionControl: false,
     zoomControl: false,
     scrollWheelZoom: false,
     minZoom: 2,
