@@ -6,6 +6,9 @@ on:
 
 permissions:
   contents: read
+  # gitleaks comments on the pull request that failed the scan; without this the
+  # scan step itself errors out on pull_request runs.
+  pull-requests: write
 
 jobs:
   php:
@@ -104,6 +107,8 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # the job fails on the finding, not on a failed comment attempt
+          GITLEAKS_ENABLE_COMMENTS: false
       - name: Production safety contracts
         run: |
           test ! -f .env
