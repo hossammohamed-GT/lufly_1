@@ -45,6 +45,16 @@ $getMapLabel = static function (string $key, array $point) use ($getCountryName)
     if (!empty($point['label'])) {
         return (string) $point['label'];
     }
+    /* A point may pin its label to a translation key instead of a literal, so
+       the factory country keeps the "LUFLY Factory · <country>" wording in every
+       language while still being the country that owns the marker. */
+    if (!empty($point['label_trans'])) {
+        $labelKey = (string) $point['label_trans'];
+        $translatedLabel = trans($labelKey);
+        if ($translatedLabel !== $labelKey) {
+            return $translatedLabel;
+        }
+    }
     $country = (string) ($point['country'] ?? $key);
     $transKey = 'home.agents_map_label_' . $country;
     $translated = trans($transKey);
@@ -65,7 +75,27 @@ $factoryCoordinates = [
     'latitude' => $getCoordinate($factory, 'latitude', 37.0662),
     'longitude' => $getCoordinate($factory, 'longitude', 37.3833),
 ];
-$firstAgent = array_key_first($agentPoints);
+
+/* The country that hosts the factory. It is a normal location with its own
+   card (local agent, Turkish line), but it is drawn as the factory circle and
+   starts the Middle-East route fan. It replaced the old decorative factory
+   span, which had no card of its own and therefore kept showing another
+   country's details when clicked. */
+$hasFactoryHub = isset($agentPoints['turkey']);
+$factoryCountryName = trans('home.agents_country_turkey');
+
+/* Open the map on the factory's own country instead of whichever entry
+   happens to come first in the config. */
+$firstAgent = $hasFactoryHub
+    ? 'turkey'
+    : (string) array_key_first($agentPoints);
+
+$hubKeys = [];
+foreach ($agentPoints as $key => $point) {
+    if (!empty($point['hub']) || !empty($point['routes_origin'])) {
+        $hubKeys[$key] = true;
+    }
+}
 ?>
 <?php if ($agentPoints !== []): ?>
 <section class="agents-map-section scroll-section" id="global-agents" aria-labelledby="agents-map-title">
@@ -92,31 +122,43 @@ $firstAgent = array_key_first($agentPoints);
                  data-map-factory-latitude="<?= e((string) $factoryCoordinates['latitude']) ?>"
                  data-map-factory-longitude="<?= e((string) $factoryCoordinates['longitude']) ?>"
                  data-map-factory-label="<?= e(trans('home.agents_factory')) ?>"
+                 <?= $hasFactoryHub ? 'data-map-factory-country="turkey"' : '' ?>
+                 data-map-hubs="<?= e(implode(',', array_keys($hubKeys))) ?>"
                  data-map-routes="<?= e(json_encode($routesConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"
                  aria-label="<?= e(trans('home.agents_map_desc')) ?>">
                 <?php foreach ($agentPoints as $key => $agent):
                     $countryName = $getCountryName($key, $agent);
                     $mapLabel = $getMapLabel($key, $agent);
                     $pinType = (string) ($agent['type'] ?? 'agent');
+                    $isHub = isset($hubKeys[$key]);
+                    /* Only the country that hosts the factory carries the factory
+                       coordinates for the fallback marker; every other hub keeps its
+                       own pin on its own coordinates. */
+                    $isFactoryHub = $hasFactoryHub && $key === 'turkey';
                 ?>
-                    <button class="agents-map-location-data"
+                    <button class="agents-map-location-data<?= $isHub ? ' is-hub' : '' ?>"
                             type="button"
+                            tabindex="-1"
+                            aria-hidden="true"
                             data-agent-pin="<?= e($key) ?>"
                             data-pin-type="<?= e($pinType) ?>"
-                            data-latitude="<?= e((string) $getCoordinate($agent, 'latitude', 0)) ?>"
+                            <?= $isFactoryHub ? 'data-map-factory ' : '' ?>data-latitude="<?= e((string) $getCoordinate($agent, 'latitude', 0)) ?>"
                             data-longitude="<?= e((string) $getCoordinate($agent, 'longitude', 0)) ?>"
+                            data-label="<?= e($mapLabel) ?>"
                             aria-controls="agent-card-<?= e($key) ?>"
                             aria-pressed="<?= $key === $firstAgent ? 'true' : 'false' ?>"
                             aria-label="<?= e(trans('home.agents_pin_label', ['country' => $countryName])) ?>">
                         <?= e($mapLabel) ?>
                     </button>
                 <?php endforeach; ?>
-                <span class="agents-map-location-data"
-                      hidden
-                      data-map-factory
-                      data-latitude="<?= e((string) $factoryCoordinates['latitude']) ?>"
-                      data-longitude="<?= e((string) $factoryCoordinates['longitude']) ?>"
-                      data-label="<?= e(trans('home.agents_factory_map_label')) ?>"></span>
+                <?php if (!$hasFactoryHub): ?>
+                    <span class="agents-map-location-data"
+                          hidden
+                          data-map-factory
+                          data-latitude="<?= e((string) $factoryCoordinates['latitude']) ?>"
+                          data-longitude="<?= e((string) $factoryCoordinates['longitude']) ?>"
+                          data-label="<?= e(trans('home.agents_factory_map_label')) ?>"></span>
+                <?php endif; ?>
                 <p class="agents-map-status" data-map-status role="status" hidden></p>
             </div>
 
@@ -125,8 +167,11 @@ $firstAgent = array_key_first($agentPoints);
                     <span class="agents-map-details-index"><?= e(trans('home.agents_details_eyebrow')) ?></span>
                     <span class="agents-map-details-signal" aria-hidden="true"><i></i><i></i><i></i></span>
                 </div>
+
+                <div class="agents-map-details-body">
                 <?php foreach ($agentPoints as $key => $agent):
                     $pinType = (string) ($agent['type'] ?? 'agent');
+                    $isHub = isset($hubKeys[$key]);
                     $countryName = $getCountryName($key, $agent);
                     $name = trim((string) ($agent['name'] ?? ''));
                     if ($name === '') {
@@ -143,9 +188,21 @@ $firstAgent = array_key_first($agentPoints);
                     $description = trim((string) ($agent['description'] ?? ''));
                     $project = trim((string) ($agent['project'] ?? ''));
                     $hasContactDetails = $contactPerson !== '' || $phone !== '' || $email !== '';
-                    $role = $pinType === 'delivered'
-                        ? trans('home.agents_role_delivered')
-                        : trans('home.agents_role');
+                    /* Two locations are not dealerships: the factory country and the
+                       European coordination hub. Their cards say so. */
+                    if ($pinType === 'delivered') {
+                        $role = trans('home.agents_role_delivered');
+                    } elseif ($isHub) {
+                        $role = trans('home.agents_role_hub');
+                    } elseif ($isFactoryHub) {
+                        $role = trans('home.agents_role_factory');
+                    } else {
+                        $role = trans('home.agents_role');
+                    }
+                    /* A market with no named agent on file still needs somewhere to
+                       write: the export office is LUFLY's own address, so nothing is
+                       borrowed from another country and no panel is left empty. */
+                    $needsExportOffice = $phone === '' && $email === '';
                 ?>
                     <div class="agents-map-card"
                          id="agent-card-<?= e($key) ?>"
@@ -183,8 +240,19 @@ $firstAgent = array_key_first($agentPoints);
                                 <li><span><?= e(trans('home.agents_email_label')) ?></span><a href="mailto:<?= e($email) ?>"><?= e($email) ?></a></li>
                             <?php endif; ?>
                         </ul>
+                        <?php if ($needsExportOffice): ?>
+                            <div class="agents-map-card-fallback">
+                                <span><?= e(trans('home.agents_export_office_label')) ?></span>
+                                <?php $exportPhone = (string) config('planner.handoff.phone', '+90 850 3040 817'); ?>
+                                <?php $exportEmail = (string) config('planner.handoff.email', 'info@lufly.tr'); ?>
+                                <a href="tel:<?= e(preg_replace('/[^+0-9]/', '', $exportPhone) ?? '') ?>"><?= e($exportPhone) ?></a>
+                                <a href="mailto:<?= e($exportEmail) ?>"><?= e($exportEmail) ?></a>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
+                </div>
+
                 <div class="agents-map-details-foot">
                     <span aria-hidden="true"></span>
                     <?= e(trans('home.agents_details_hint')) ?>
@@ -197,8 +265,7 @@ $firstAgent = array_key_first($agentPoints);
             <span class="legend-item"><i class="legend-swatch legend-swatch--europe-hub" aria-hidden="true"></i><?= e(trans('home.agents_europe_hub')) ?></span>
             <span class="legend-item"><i class="legend-swatch legend-swatch--dealer" aria-hidden="true"></i><?= e(trans('home.agents_role')) ?></span>
             <span class="legend-item"><i class="legend-swatch legend-swatch--priority" aria-hidden="true"></i><?= e(trans('home.agents_priority_markets')) ?></span>
-            <span class="legend-item"><i class="legend-swatch legend-swatch--europe-route" aria-hidden="true"></i><?= e(trans('home.agents_europe_routes')) ?></span>
-            <span class="legend-item"><i class="legend-swatch legend-swatch--subtle-route" aria-hidden="true"></i><?= e(trans('home.agents_subtle_routes')) ?></span>
+            <span class="legend-item"><i class="legend-swatch legend-swatch--route" aria-hidden="true"></i><?= e(trans('home.agents_routes')) ?></span>
             <span class="agents-map-legend-note"><?= e(trans('home.agents_legend_note')) ?></span>
         </div>
     </div>

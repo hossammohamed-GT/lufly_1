@@ -44,6 +44,11 @@
   const markerCoordinates = new Map();
   // Every map label, so they can be laid out against each other on each view change.
   const labelEntries = [];
+  /* Every drawn route, kept as its lat/lng points, so the label layout can keep a
+     label off the lines as well as off the pins. An origin's lines all leave
+     through one small doorway: a label parked in that doorway is what made the
+     factory label look stuck to the traffic. */
+  const routeLines = [];
   const tileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
@@ -137,6 +142,15 @@
       );
       markerElement.setAttribute("aria-pressed", location.getAttribute("aria-pressed"));
       markerElements.set(key, markerElement);
+
+      /* Enter / Space opens the country's panel, exactly like a click. Leaflet's
+         own keyboard handling only opens popups, and this map has none, so a
+         keyboard visitor needs this to reach the panel at all. */
+      markerElement.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        selectAgent(key);
+      });
     }
 
     markerCoordinates.set(key, L.latLng(latitude, longitude));
@@ -159,53 +173,76 @@
     locationsForBounds.push(marker.getLatLng());
   });
 
-  // The factory hub carries the same kind of label as the locations, positioned by
-  // the shared label layout so it never covers a pin or another label.
+  // Hubs (the Türkiye factory country and the Czechia coordination hub) are drawn
+  // as the gold circle instead of a location pin. A hub is still a real location:
+  // it owns a card, opens on click and carries its own label. Its circle never
+  // restyles, so hovering it only swaps the details panel.
+  const hubKeys = new Set(
+    (mapElement.dataset.mapHubs || "")
+      .split(",")
+      .map((key) => key.trim())
+      .filter(Boolean),
+  );
+  const factoryCountry = (mapElement.dataset.mapFactoryCountry || "").trim();
+  if (factoryCountry) hubKeys.add(factoryCountry);
+
+  hubKeys.forEach((key) => {
+    const hubEl = markerElements.get(key);
+    if (hubEl) hubEl.classList.add("agents-map-marker--europe-hub");
+  });
+
+  // Factory label, positioned by the shared label layout so it never covers a pin
+  // or another label. The Türkiye circle itself is a normal location marker, so
+  // this label only exists when no country owns the factory coordinates.
   const factoryLabelText = mapElement.dataset.mapFactoryLabel || "";
-  const factoryContent = document.createElement("span");
-  factoryContent.className = "agents-map-factory-content";
+  const factoryOwnedByCountry = factoryCountry !== "" && markerElements.has(factoryCountry);
 
-  const factoryDot = document.createElement("span");
-  factoryDot.className = "agents-map-factory-marker";
-  factoryDot.setAttribute("aria-hidden", "true");
+  /* A hub is drawn as the gold circle, so its label reads as a caption above the
+     circle instead of another word inside the traffic. The label itself is the
+     location marker's own label and is already in the layout: pushing it again
+     would make the layout treat the first placement as an obstacle. */
+  labelEntries.forEach((entry) => {
+    if (hubKeys.has(entry.key)) entry.prefer = "top";
+  });
 
-  const factoryLabel = document.createElement("span");
-  factoryLabel.className = "agents-map-marker-label agents-map-factory-label";
-  factoryLabel.textContent = factoryLabelText;
+  if (!factoryOwnedByCountry) {
+    const factoryContent = document.createElement("span");
+    factoryContent.className = "agents-map-factory-content";
 
-  factoryContent.append(factoryDot, factoryLabel);
+    const factoryDot = document.createElement("span");
+    factoryDot.className = "agents-map-factory-marker";
+    factoryDot.setAttribute("aria-hidden", "true");
 
-  const factoryMarker = L.marker(factory, {
-    icon: L.divIcon({
-      className: "agents-map-icon agents-map-factory-icon",
-      html: factoryContent,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-    }),
-    title: factoryLabelText,
-    interactive: true,
-    keyboard: false,
-  }).addTo(map);
+    const factoryLabel = document.createElement("span");
+    factoryLabel.className = "agents-map-marker-label agents-map-factory-label";
+    factoryLabel.textContent = factoryLabelText;
 
-  // The factory is a location too, so clicking it centres the map just like a pin.
-  factoryMarker.on("click", () => {
-    map.flyTo(factory, Math.max(map.getZoom(), 5), {
-      duration: 0.65,
+    factoryContent.append(factoryDot, factoryLabel);
+
+    const factoryMarker = L.marker(factory, {
+      icon: L.divIcon({
+        className: "agents-map-icon agents-map-factory-icon",
+        html: factoryContent,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      }),
+      title: factoryLabelText,
+      interactive: true,
+      keyboard: false,
+    }).addTo(map);
+
+    factoryMarker.on("click", () => {
+      map.flyTo(factory, Math.max(map.getZoom(), 5), {
+        duration: 0.65,
+      });
     });
-  });
 
-  labelEntries.push({
-    key: "factory",
-    latlng: factory,
-    label: factoryLabel,
-    half: 12, // this icon is 24x24 with a 12,12 anchor
-  });
-
-  // Czechia is a hub, not a dealer location: it renders as a circle built exactly
-  // like the Türkiye factory marker instead of a location pin.
-  const czechiaPinEl = markerElements.get("czechia");
-  if (czechiaPinEl) {
-    czechiaPinEl.classList.add("agents-map-marker--europe-hub");
+    labelEntries.push({
+      key: "factory",
+      latlng: factory,
+      label: factoryLabel,
+      half: 12, // this icon is 24x24 with a 12,12 anchor
+    });
   }
 
   // Parse directional routes configuration
@@ -238,7 +275,7 @@
           routes: {
             egypt: { id: "egypt", name: "Egypt", latitude: 30.0444, longitude: 31.2357, style: "highlighted", is_dealer: true, curve_bend: 0.16 },
             uae: { id: "uae", name: "Dubai", latitude: 25.2048, longitude: 55.2708, style: "highlighted", is_dealer: true, curve_bend: -0.13 },
-            morocco: { id: "morocco", name: "Morocco", latitude: 33.5731, longitude: -7.5898, style: "europe", curve_bend: -0.14, marker_color: "blue" },
+            morocco: { id: "morocco", name: "Morocco", latitude: 33.5731, longitude: -7.5898, style: "europe", curve_bend: -0.19, marker_color: "blue" },
             algeria: { id: "algeria", name: "Algeria", latitude: 36.7538, longitude: 3.0588, style: "europe", curve_bend: 0.22, marker_color: "blue" },
             libya: { id: "libya", name: "Libya", latitude: 32.8872, longitude: 13.1913, style: "europe", curve_bend: 0.14, marker_color: "blue" },
             jordan: { id: "jordan", name: "Jordan", latitude: 31.9539, longitude: 35.9106, style: "europe", is_dealer: true, curve_bend: 0.03 },
@@ -295,40 +332,10 @@
     return { points, angle, arrowPos, end: destLatLng };
   };
 
-  // Create crisp directional arrowhead SVG icon
-  const createArrowheadIcon = (style, angle) => {
-    let size = 12;
-    let svg = "";
-
-    if (style === "highlighted") {
-      size = 18;
-      svg = `<svg viewBox="0 0 20 20" class="agents-map-arrowhead agents-map-arrowhead--highlighted" style="transform: rotate(${angle}deg); width: ${size}px; height: ${size}px;" aria-hidden="true">
-        <polygon points="3,4 17,10 3,16 6,10" fill="#c9974c" stroke="#ffffff" stroke-width="0.8"/>
-      </svg>`;
-    } else if (style === "europe") {
-      size = 14;
-      svg = `<svg viewBox="0 0 20 20" class="agents-map-arrowhead agents-map-arrowhead--europe" style="transform: rotate(${angle}deg); width: ${size}px; height: ${size}px;" aria-hidden="true">
-        <polygon points="4,4 16,10 4,16 7,10" fill="#2563eb" stroke="#ffffff" stroke-width="0.6"/>
-      </svg>`;
-    } else {
-      size = 11;
-      svg = `<svg viewBox="0 0 20 20" class="agents-map-arrowhead agents-map-arrowhead--subtle" style="transform: rotate(${angle}deg); width: ${size}px; height: ${size}px;" aria-hidden="true">
-        <polygon points="5,5 15,10 5,15 7,10" fill="#64748b"/>
-      </svg>`;
-    }
-
-    return L.divIcon({
-      className: "agents-map-arrow-icon",
-      html: svg,
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
-    });
-  };
-
   // Create a destination pin marker for non-dealer markets. It reuses the exact
   // location-pin design of the dealer markers (icon box 32x32, anchor 16,16 so the
   // pin centre sits on the coordinate) and only differs by its colour.
-  const createDestinationPinMarker = (destLatLng, route, pinColor) => {
+  const createDestinationPinMarker = (destLatLng, route, pinColor, onSelect) => {
     const label = route.name || route.city || route.id;
     const variant = pinColor === "blue" ? "europe" : "middle-east";
 
@@ -339,6 +346,7 @@
       `agents-map-marker--${variant}`,
       `agents-map-marker--${route.id}`,
     ].join(" ");
+    content.setAttribute("aria-pressed", "false");
 
     const dot = document.createElement("span");
     dot.className = "agents-map-marker-dot";
@@ -365,14 +373,25 @@
       alt: label,
     });
 
-    // Every location answers a click the same way: the map glides over and puts
-    // the clicked spot in the middle, exactly like the dealer pins do.
+    // Every location answers a click the same way: its own card opens and the map
+    // glides over and puts the clicked spot in the middle, exactly like the
+    // dealer pins do.
+    marker.on("mouseover", () => onSelect(route.id));
+    marker.on("focus", () => onSelect(route.id));
     marker.on("click", () => {
+      onSelect(route.id);
       map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 5), {
         duration: 0.65,
       });
     });
 
+    const destElement = marker.getElement();
+    markerElements.set(route.id, destElement);
+    destElement?.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      onSelect(route.id);
+    });
     return marker;
   };
 
@@ -412,6 +431,21 @@
         dashArray = "6 5";
       }
 
+      // Keep the drawn geometry for the label layout (same points, same curve),
+      // with the two endpoints it joins, so a label may sit at its own doorway.
+      routeLines.push({ from: origin.id, to: route.id, points: curve.points });
+
+      /* A wide, very faint copy of the line sits underneath the crisp dashes: the
+         pair reads as one softly glowing route instead of a flat dash floating on
+         the basemap. It is drawn first so it never covers anything. */
+      L.polyline(curve.points, {
+        className: "agents-map-route-halo",
+        color,
+        weight: weight * 4.2,
+        opacity: style === "subtle" ? 0.05 : 0.1,
+        interactive: false,
+      }).addTo(map);
+
       // Add polyline route
       L.polyline(curve.points, {
         className: `agents-map-route agents-map-route--${style} agents-map-route--${route.id}`,
@@ -426,9 +460,11 @@
 
       // If the destination is not a dealer marker, render a pin on the very same
       // coordinate as the line endpoint (green for the Middle East, blue for Europe).
-      if (!route.is_dealer) {
+      // A market that already has its own location marker (and therefore its own
+      // card) is skipped: one country, one pin, one panel.
+      if (!route.is_dealer && !markerCoordinates.has(route.id)) {
         const pinColor = route.marker_color === "green" ? "green" : "blue";
-        createDestinationPinMarker(destLatLng, route, pinColor).addTo(map);
+        createDestinationPinMarker(destLatLng, route, pinColor, selectAgent).addTo(map);
         locationsForBounds.push(destLatLng);
       }
     });
@@ -458,15 +494,18 @@
    * The layout is recomputed whenever the view settles, so it stays tidy at any zoom.
    */
   const LABEL_PRIORITY = [
-    "factory", "egypt", "uae", "czechia", "jordan", "saudi_arabia", "kuwait",
-    "qatar", "bahrain", "oman", "poland", "italy", "spain", "morocco", "algeria",
-    "libya",
+    "factory", "turkey", "egypt", "uae", "czechia", "jordan", "saudi_arabia",
+    "kuwait", "qatar", "bahrain", "oman", "poland", "italy", "spain", "morocco",
+    "algeria", "libya",
   ];
-  const IMPORTANT_LABELS = 6; // always keep the first labels of the priority list
+  /* The first labels of the priority list are kept even on a cramped map. The
+     list starts with the two hubs, so the factory wording survives on mobile
+     without ever hiding a market label that has more space than it does. */
+  const IMPORTANT_LABELS = 6;
   const PIN_HALF = 16; // iconSize 32 / iconAnchor 16,16 -> pin centre at (16,16)
   const LABEL_GAP_X = 11; // distance from the pin centre to a side label
   const LABEL_GAP_Y = 12; // distance from the pin centre to a top/bottom label
-  const MAP_MARGIN = 4;
+  const MAP_MARGIN = 7;
 
   const overlapArea = (a, b) => {
     const width = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -481,11 +520,52 @@
     const pinPoints = labelEntries.map((entry) =>
       map.latLngToContainerPoint(entry.latlng),
     );
+    /* The routes in container pixels, sampled every ~5px. A label must not sit on
+       a line: the strokes are thin, so a plain bounding box would be far too
+       coarse and would leave a label straddling an arc. */
+    const projectedRoutes = routeLines.map((route) => ({
+      from: route.from,
+      to: route.to,
+      points: route.points.map((point) => map.latLngToContainerPoint(point)),
+    }));
+
+    /* Samples a given label has to keep off. A route that starts or ends at the
+       label's own pin is excused only for the few pixels of its doorway (the last
+       stretch into the pin), never for the whole line.
+       The doorway shrinks on a small map: at phone size the pins sit only a few
+       pixels apart, so a fixed 22px would excuse a whole neighbouring line. */
+    const compact = Math.min(mapSize.x, mapSize.y) < 560;
+    const DOORWAY_ORIGIN = compact ? 12 : 22;
+    const DOORWAY_DEST = compact ? 14 : 26;
+    const offendingSamples = (key) => {
+      const samples = [];
+      projectedRoutes.forEach((route) => {
+        const origin = route.points[0];
+        const dest = route.points[route.points.length - 1];
+        const fromOwn = route.from === key;
+        const toOwn = route.to === key;
+        for (let i = 1; i < route.points.length; i += 1) {
+          const a = route.points[i - 1];
+          const b = route.points[i];
+          const steps = Math.max(1, Math.ceil(a.distanceTo(b) / 5));
+          for (let step = 0; step < steps; step += 1) {
+            const t = step / steps;
+            const x = a.x + (b.x - a.x) * t;
+            const y = a.y + (b.y - a.y) * t;
+            if (fromOwn && Math.hypot(x - origin.x, y - origin.y) <= DOORWAY_ORIGIN) continue;
+            if (toOwn && Math.hypot(x - dest.x, y - dest.y) <= DOORWAY_DEST) continue;
+            samples.push({ x, y });
+          }
+        }
+      });
+      return samples;
+    };
+    // A pin's keep-out box: the dot plus the halo the label must not cover.
     const pinBoxes = pinPoints.map((point) => ({
-      x: point.x - 10,
-      y: point.y - 10,
-      w: 20,
-      h: 20,
+      x: point.x - 11,
+      y: point.y - 11,
+      w: 22,
+      h: 22,
     }));
 
     const order = labelEntries
@@ -509,28 +589,69 @@
       const height = label.offsetHeight || 14;
       const pin = pinPoints[index];
       const half = entry.half ?? PIN_HALF; // icon centre in icon-local pixels
+      /* Very long labels (the factory wording) get their own narrower rings:
+         the wide ring would push them off the map edge on a phone. */
+      const wide = width > 110 ? 18 : 30;
+      const mid = width > 110 ? 14 : 24;
+      const near = width > 110 ? 12 : 20;
 
       const candidates = [
-        { left: half + LABEL_GAP_X, top: half - height / 2 }, // right
-        { left: half - LABEL_GAP_X - width, top: half - height / 2 }, // left
-        { left: half - width / 2, top: half - LABEL_GAP_Y - height }, // top
-        { left: half - width / 2, top: half + LABEL_GAP_Y }, // bottom
-        { left: half + 8, top: half - height - 6 }, // top-right
-        { left: half + 8, top: half + 8 }, // bottom-right
-        { left: half - 8 - width, top: half - height - 6 }, // top-left
-        { left: half - 8 - width, top: half + 8 }, // bottom-left
-        // last resort on cramped maps: the same four sides, one step further out
-        { left: half + 20, top: half - height / 2 },
-        { left: half - 20 - width, top: half - height / 2 },
-        { left: half - width / 2, top: half - 21 - height },
-        { left: half - width / 2, top: half + 21 },
+        { left: half + LABEL_GAP_X, top: half - height / 2, side: "right" },
+        { left: half - LABEL_GAP_X - width, top: half - height / 2, side: "left" },
+        { left: half - width / 2, top: half - LABEL_GAP_Y - height, side: "top" },
+        { left: half - width / 2, top: half + LABEL_GAP_Y, side: "bottom" },
+        { left: half + 8, top: half - height - 6, side: "right" }, // top-right
+        { left: half + 8, top: half + 8, side: "right" }, // bottom-right
+        { left: half - 8 - width, top: half - height - 6, side: "left" }, // top-left
+        { left: half - 8 - width, top: half + 8, side: "left" }, // bottom-left
+        // a wider ring first: on a cramped map a label has to step out far enough
+        // to clear the neighbouring pins, not just the eight pixels it sits next to
+        { left: half + wide, top: half - height / 2, side: "right", ring: 1 },
+        { left: half - wide - width, top: half - height / 2, side: "left", ring: 1 },
+        { left: half - width / 2, top: half - wide - 1 - height, side: "top", ring: 1 },
+        { left: half - width / 2, top: half + wide + 1, side: "bottom", ring: 1 },
+        { left: half + mid, top: half - height - 16, side: "right", ring: 1 },
+        { left: half + mid, top: half + 16, side: "right", ring: 1 },
+        { left: half - mid - width, top: half - height - 16, side: "left", ring: 1 },
+        { left: half - mid - width, top: half + 16, side: "left", ring: 1 },
+        /* Outward diagonals: in a crowded corner (the Gulf) the only free room is
+           often up-and-away from the fan of lines rather than beside the pin. */
+        { left: half + mid, top: half - mid - height, side: "right", ring: 2 },
+        { left: half - mid - width, top: half - mid - height, side: "left", ring: 2 },
+        { left: half + mid, top: half + mid, side: "right", ring: 2 },
+        { left: half - mid - width, top: half + mid, side: "left", ring: 2 },
+        { left: half + wide + 8, top: half - wide - height + 4, side: "right", ring: 2 },
+        { left: half - wide - 8 - width, top: half - wide - height + 4, side: "left", ring: 2 },
+        // and only then the tight ring, for a pin boxed in on every side
+        { left: half + near, top: half - height / 2, side: "right", ring: 0 },
+        { left: half - near - width, top: half - height / 2, side: "left", ring: 0 },
+        { left: half - width / 2, top: half - near - 1 - height, side: "top", ring: 0 },
+        { left: half - width / 2, top: half + near + 1, side: "bottom", ring: 0 },
       ];
+
+      /* Hub labels are captions: a hub circle sits in the middle of a fan of
+         lines, so its wording steps straight up until it clears them. Ordinary
+         country labels never travel that far — staying near their own pin
+         matters more than a spotless crossing. */
+      if (entry.prefer === "top") {
+        [30, 40, 52, 66, 80].forEach((reach) => {
+          candidates.push({
+            left: half - width / 2,
+            top: half - reach - height,
+            side: "top",
+          });
+        });
+      }
 
       const obstacles = [];
       pinBoxes.forEach((box, pinIndex) => {
-        if (pinIndex !== index) obstacles.push({ ...box, weight: 1 });
+        if (pinIndex !== index) obstacles.push({ ...box, weight: 2.5 });
       });
-      placed.forEach((box) => obstacles.push({ ...box, weight: 2 }));
+      /* Another label is worse than a line: two labels on top of each other are
+         unreadable, while a line touching a pill's edge still reads. */
+      placed.forEach((box) => obstacles.push({ ...box, weight: 7 }));
+      // Every route pixel this label has to keep off (its own doorway excepted).
+      const lineObstacles = offendingSamples(entry.key);
 
       let best = null;
       candidates.forEach((candidate) => {
@@ -546,28 +667,63 @@
           0,
         );
 
+        /* Route strokes are expensive to cross: a label that lands on a line is
+           exactly what reads as "stuck to the traffic", so one crossing costs
+           more than a grazed neighbouring label and the layout will step out to
+           an empty side instead. */
+        let crossings = 0;
+        for (let i = 0; i < lineObstacles.length; i += 1) {
+          const sample = lineObstacles[i];
+          if (
+            sample.x >= rect.x && sample.x <= rect.x + rect.w &&
+            sample.y >= rect.y && sample.y <= rect.y + rect.h
+          ) crossings += 1;
+        }
+
         const overflow =
           Math.max(0, MAP_MARGIN - rect.x) +
           Math.max(0, rect.x + rect.w - (mapSize.x - MAP_MARGIN)) +
           Math.max(0, MAP_MARGIN - rect.y) +
           Math.max(0, rect.y + rect.h - (mapSize.y - MAP_MARGIN));
 
-        const cost = overlap + overflow * 80;
+        /* A hub label reads as a caption above its circle, so any candidate that
+           is not above the pin pays a price. It is a strong preference, not a
+           rule: on a phone, where the map is short, a side placement is still
+           better than running off the frame. */
+        const above =
+          candidate.side === "top" && rect.y + rect.h <= pin.y - LABEL_GAP_Y + 2;
+        const offSide = entry.prefer === "top" && !above ? 120 : 0;
+
+        /* Staying near the pin matters: a label that drifts two rings out stops
+           reading as *that* pin's label, however empty the spot is. */
+        const ringCost = (candidate.ring || 0) * 26;
+
+        const cost = overlap + crossings * 34 + overflow * 80 + offSide + ringCost;
 
         // keep the candidate order as the tie-breaker so the result is stable
         if (!best || cost < best.cost - 0.01) {
-          best = { cost, overlap, candidate, rect };
+          best = { cost, overlap, crossings, candidate, rect };
         }
       });
 
       label.style.display = "";
-      // On cramped screens the low-priority labels step aside instead of piling up.
+      /* On a cramped map the low-priority labels step aside instead of touching
+         a neighbouring pin or label. The important ones always stay: they take
+         the free side with the least overlap, and if there is none they get the
+         gentlest one rather than disappearing. */
       const important = rank >= 0 && rank < IMPORTANT_LABELS;
-      if (!important && best.overlap > width * height * 0.25) {
+      if (
+        !important &&
+        best.crossings === 0 &&
+        best.overlap > Math.min(compact ? 6 : 24, width * height * 0.02)
+      ) {
         label.style.display = "none";
         return;
       }
 
+      /* Which side the label ended up on is part of the label's look: the hub
+         caption is the only one drawn with a hairline down to its circle. */
+      label.dataset.anchor = best.candidate.side;
       label.style.left = `${best.candidate.left}px`;
       label.style.top = `${best.candidate.top}px`;
       label.style.right = "auto";
