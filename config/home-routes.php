@@ -104,6 +104,13 @@ return [
                     'curve_bend' => -0.13,
                 ],
                 // Regional Africa & Middle East Markets (Section 6) — same line style as Europe
+                /*
+                 * Morocco is the furthest west, so its arc used to hang just 16px
+                 * above the Libya marker and read as if it touched Libya. The bend
+                 * is pulled south until the arc clears Libya by ~67px and takes its
+                 * own lane below the Algeria arc, while still leaving the other
+                 * routes (>36px) untouched.
+                 */
                 'morocco' => [
                     'id' => 'morocco',
                     'country' => 'morocco',
@@ -113,7 +120,7 @@ return [
                     'longitude' => -7.5898,
                     'style' => 'europe',
                     'is_dealer' => false,
-                    'curve_bend' => -0.14,
+                    'curve_bend' => -0.19,
                     'marker_color' => 'blue',
                 ],
                 'algeria' => [
