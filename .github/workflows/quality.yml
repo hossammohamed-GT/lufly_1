@@ -97,9 +97,19 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
         run: |
-          php cli seed
-          php cli db:patch
-          php cli media:touch
+          set -o pipefail
+          php cli seed 2>&1 | tee /tmp/seed.log || {
+            echo "::error::Seed failed: $(tail -c 1500 /tmp/seed.log | tr '\n' ' ' | sed 's/%/%25/g')"
+            exit 1
+          }
+          php cli db:patch 2>&1 | tee /tmp/patch.log || {
+            echo "::error::db:patch failed: $(tail -c 1500 /tmp/patch.log | tr '\n' ' ' | sed 's/%/%25/g')"
+            exit 1
+          }
+          php cli media:touch 2>&1 | tee /tmp/touch.log || {
+            echo "::error::media:touch failed: $(tail -c 1500 /tmp/touch.log | tr '\n' ' ' | sed 's/%/%25/g')"
+            exit 1
+          }
       - name: HTTP smoke check on MySQL 8.0
         env:
           APP_ENV: local
