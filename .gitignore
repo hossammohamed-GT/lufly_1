@@ -11,6 +11,7 @@ Thumbs.db
 !/storage/backups/.gitkeep
 /storage/reports/*
 !/storage/reports/.gitkeep
+/storage/*.sqlite
 .vercel
 .env*
 
@@ -21,11 +22,32 @@ Thumbs.db
 # tooling installs (the optional preview server pulls php-wasm here)
 node_modules
 node_modules/
+__pycache__/
+*.pyc
+/.arena-tools/
 
-# Runtime database artifacts. Keep the tracked local SQLite runtime and the
-# canonical /lufly-database.sql server import; ignore other generated copies.
+# Product images live on disk (server / local), never in git. Keep only the
+# directory anchors, .gitkeep files and the uploads .htaccess.
+/public/images/**
+!/public/images/**/
+!/public/images/**/.gitkeep
+!/public/images/**/.htaccess
+/ZIB/public/images/**
+!/ZIB/public/images/**/
+!/ZIB/public/images/**/.gitkeep
+!/ZIB/public/images/**/.htaccess
+
+# Stray uploads/archives that must never be committed
+/public/Sajjad_GT*
+/ZIB/public/Sajjad_GT*
+
+# ZIB runtime logs stay local
+/ZIB/storage/logs/*
+!/ZIB/storage/logs/.gitkeep
+
+# Runtime database artifacts. The canonical /lufly-database.sql server import
+# stays tracked; every generated SQLite copy is local-only.
 /database/*.sqlite
-!/database/lufly.sqlite
 /database/*.sqlite3
 /database/*.db
 /database/sql/
