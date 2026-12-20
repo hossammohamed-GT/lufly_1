@@ -1,21 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-/** @var string $content */
-/** @var string $title */
-$translator = $translator ?? null;
-$locale = $translator instanceof \Core\Localization\Translator ? $translator->getLocale() : (string) config('localization.default', 'en');
-$basePath = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/');
-$direction = in_array($locale, ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr';
-$currentPath = trim((string) request()->path(), '/');
-$navItems = [
-    ['href' => route('admin.dashboard'), 'label' => trans('common.dashboard'), 'active' => $currentPath === 'admin'],
-    ['href' => route('admin.products.index'), 'label' => trans('common.products'), 'active' => str_starts_with($currentPath, 'admin/products') && !str_starts_with($currentPath, 'admin/products/families')],
-    ['href' => route('admin.products.families'), 'label' => trans('products.families_title'), 'active' => str_starts_with($currentPath, 'admin/products/families')],
-    ['href' => route('admin.categories.index'), 'label' => trans('common.categories'), 'active' => str_starts_with($currentPath, 'admin/categories')],
-    ['href' => route('admin.collections.index'), 'label' => trans('common.collections'), 'active' => str_starts_with($currentPath, 'admin/collections')],
-    ['href' => route('admin.brands.index'), 'label' => trans('common.brands'), 'active' => str_starts_with($currentPath, 'admin/brands')],
-];
-?>
+<?php $translator = $translator ?? null; $locale = $translator instanceof \Core\Localization\Translator ? $translator->getLocale() : (string) config('localization.default', 'en'); $basePath = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/'); $direction = in_array($locale, ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr'; $currentPath = trim((string) request()->path(), '/'); $navItems = [ ['href' => route('admin.dashboard'), 'label' => trans('common.dashboard'), 'active' => $currentPath === 'admin'], ['href' => route('admin.products.index'), 'label' => trans('common.products'), 'active' => str_starts_with($currentPath, 'admin/products') && !str_starts_with($currentPath, 'admin/products/families')], ['href' => route('admin.products.families'), 'label' => trans('products.families_title'), 'active' => str_starts_with($currentPath, 'admin/products/families')], ['href' => route('admin.categories.index'), 'label' => trans('common.categories'), 'active' => str_starts_with($currentPath, 'admin/categories')], ['href' => route('admin.collections.index'), 'label' => trans('common.collections'), 'active' => str_starts_with($currentPath, 'admin/collections')], ['href' => route('admin.brands.index'), 'label' => trans('common.brands'), 'active' => str_starts_with($currentPath, 'admin/brands')], ]; ?>
 <!DOCTYPE html>
 <html lang="<?= e($locale) ?>" dir="<?= e($direction) ?>" data-theme="light" data-base="<?= e($basePath) ?>">
 <head>
@@ -24,14 +7,7 @@ $navItems = [
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <title>Lufly</title>
 <link rel="icon" type="image/png" href="<?= e(asset('images/logo.png')) ?>">
-<script>
-/* theme before first paint */
-try {
-    var stored = localStorage.getItem('lufly-theme');
-    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.setAttribute('data-theme', stored || (dark ? 'dark' : 'light'));
-} catch (error) { /* storage unavailable */ }
-</script>
+<script>try{var stored=localStorage.getItem("lufly-theme");var dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",stored||(dark?"dark":"light"))}catch(error){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -68,7 +44,7 @@ try {
     </div>
 </div>
 
-<?php /* Image lightbox: enlarge + replace / move / set-main / delete. */ ?>
+<?php  ?>
 <div class="adm-lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="<?= e(trans('products.images_title')) ?>">
     <div class="adm-lightbox-backdrop" data-lightbox-close></div>
     <figure class="adm-lightbox-box">
@@ -101,7 +77,7 @@ try {
     </figure>
 </div>
 
-<?php /* Image-type chooser: asked before every upload. */ ?>
+<?php  ?>
 <div class="adm-chooser" data-type-chooser hidden role="dialog" aria-modal="true" aria-label="<?= e(trans('products.pick_type_title')) ?>">
     <div class="adm-chooser-backdrop" data-type-cancel></div>
     <div class="adm-chooser-box">
@@ -127,7 +103,7 @@ try {
     </div>
 </div>
 
-<?php /* Drill-down category picker (shared by cards + category parents). */ ?>
+<?php  ?>
 <div class="adm-catpop" data-catpop hidden role="dialog" aria-label="<?= e(trans('products.choose_category')) ?>">
     <div class="adm-catpop-head">
         <strong><?= e(trans('products.choose_category')) ?></strong>
@@ -141,7 +117,7 @@ try {
     </div>
 </div>
 
-<?php /* Card feature popover: pick a ready-made preset, type only the value. */ ?>
+<?php  ?>
 <div class="adm-featpop" data-featpop hidden role="dialog" aria-label="<?= e(trans('products.feature_pick_title')) ?>"
      data-preset-placeholder="<?= e(trans('products.feature_pick_placeholder')) ?>">
     <div class="adm-featpop-head">
@@ -165,7 +141,7 @@ try {
     </div>
 </div>
 
-<?php /* Card finish popover: tick canonical finishes from the system catalogue. */ ?>
+<?php  ?>
 <div class="adm-finishpop" data-finishpop hidden role="dialog" aria-label="<?= e(trans('products.finish_picker')) ?>">
     <div class="adm-finishpop-head">
         <strong><?= e(trans('products.finish_picker')) ?></strong>
@@ -180,7 +156,7 @@ try {
     </div>
 </div>
 
-<?php /* Product full editor: one centered modal, filled per product via AJAX. */ ?>
+<?php  ?>
 <div class="adm-editor-modal" data-editor-modal hidden role="dialog" aria-modal="true" aria-label="<?= e(trans('products.expand_editor')) ?>">
     <div class="adm-editor-backdrop" data-editor-close></div>
     <div class="adm-editor-panel">
@@ -192,7 +168,7 @@ try {
     </div>
 </div>
 
-<?php /* Quick-add wizard: the easy 4-step way to add a product (basics only). */ ?>
+<?php  ?>
 <div class="adm-wizard" data-wizard hidden role="dialog" aria-modal="true" aria-label="<?= e(trans('common.create_product')) ?>"
      data-msg-name-required="<?= e(trans('products.wizard_name_required')) ?>"
      data-msg-created="<?= e(trans('products.wizard_created')) ?>"

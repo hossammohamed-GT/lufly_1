@@ -1,4 +1,3 @@
-# Deny direct web access to storage directory
 <IfModule !mod_authz_core.c>
     Order deny,allow
     Deny from all

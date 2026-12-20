@@ -1,24 +1,4 @@
-<?php
-/**
- * The box in an inbox — the team's copy and the visitor's copy.
- *
- * One template, two audiences: the shop reads "a visitor asked for prices on
- * these pieces" and can open the box on the site from the same link the visitor
- * has, the visitor reads his own list back with the same link.
- *
- * @var string $audience  'admin' (it was sent) | 'saved' (still being filled) | 'visitor'
- * @var array<int, array<string, mixed>> $items
- * @var int $count
- * @var string $boxUrl
- * @var string $email
- * @var string $note
- * @var string $site
- */
-$audience = (string) ($audience ?? 'admin');
-$admin = $audience !== 'visitor';
-$saved = $audience === 'saved';
-$fallback = rtrim((string) ($site ?? ''), '/') . '/images/logo.png';
-?>
+<?php $audience = (string) ($audience ?? 'admin'); $admin = $audience !== 'visitor'; $saved = $audience === 'saved'; $fallback = rtrim((string) ($site ?? ''), '/') . '/images/logo.png'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,9 +15,7 @@ $fallback = rtrim((string) ($site ?? ''), '/') . '/images/logo.png';
                     <td style="padding:26px 28px 18px;border-bottom:1px solid #eee7dc;">
                         <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9a8f7c;"><?= e(trans('box.eyebrow')) ?></div>
                         <h1 style="margin:8px 0 0;font-size:22px;line-height:1.3;font-weight:600;">
-                            <?= e($saved
-                                ? trans('box.mail_saved_hello', ['n' => (string) $count])
-                                : ($admin ? trans('box.mail_admin_hello', ['n' => (string) $count]) : trans('box.mail_copy_hello'))) ?>
+                            <?= e($saved ? trans('box.mail_saved_hello', ['n' => (string) $count]) : ($admin ? trans('box.mail_admin_hello', ['n' => (string) $count]) : trans('box.mail_copy_hello'))) ?>
                         </h1>
                         <?php if ($admin): ?>
                             <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:#5d564b;">
@@ -66,11 +44,7 @@ $fallback = rtrim((string) ($site ?? ''), '/') . '/images/logo.png';
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                             <?php foreach ($items as $index => $item): ?>
                                 <?php
-                                $name = (string) ($item['name'] ?? '');
-                                $size = trim((string) ($item['size'] ?? ''));
-                                $url = (string) ($item['box_url'] ?? '');
-                                $code = (string) ($item['code'] ?? '');
-                                ?>
+ $name = (string) ($item['name'] ?? ''); $size = trim((string) ($item['size'] ?? '')); $url = (string) ($item['box_url'] ?? ''); $code = (string) ($item['code'] ?? ''); ?>
                                 <tr>
                                     <td style="padding:12px 0;border-bottom:1px solid #f0ece4;">
                                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">

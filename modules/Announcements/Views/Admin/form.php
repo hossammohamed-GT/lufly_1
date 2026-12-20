@@ -1,18 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var \Modules\Announcements\Models\Announcement|null $announcement */
-/** @var array<string, array<string, mixed>> $translations */
-$action = $announcement === null
-    ? route('admin.announcements.store')
-    : route('admin.announcements.update', ['id' => $announcement->id]);
-
-$locales = $translator->locales();
-$localeNames = $translator->supported();
-$placement = $announcement->placement ?? 'topbar';
-$style = $announcement->style ?? 'promo';
-$isActive = $announcement === null ? 1 : (int) $announcement->is_active;
-?>
+<?php $view->layout('layouts.admin'); $action = $announcement === null ? route('admin.announcements.store') : route('admin.announcements.update', ['id' => $announcement->id]); $locales = $translator->locales(); $localeNames = $translator->supported(); $placement = $announcement->placement ?? 'topbar'; $style = $announcement->style ?? 'promo'; $isActive = $announcement === null ? 1 : (int) $announcement->is_active; ?>
 <form method="post" action="<?= e($action) ?>" class="stack admin-form">
     <?= csrf_field() ?>
 
@@ -46,11 +32,7 @@ $isActive = $announcement === null ? 1 : (int) $announcement->is_active;
                        placeholder="<?= e(trans('announcements.message_placeholder')) ?>"
                        <?= $locale === 'en' ? 'required' : '' ?>>
             </div>
-            <?= $view->component('input', [
-                'name' => 'cta_' . $locale,
-                'label' => trans('announcements.cta') . ' (' . strtoupper($locale) . ')',
-                'value' => (string) ($tr['cta_label'] ?? ''),
-            ]) ?>
+            <?= $view->component('input', [ 'name' => 'cta_' . $locale, 'label' => trans('announcements.cta') . ' (' . strtoupper($locale) . ')', 'value' => (string) ($tr['cta_label'] ?? ''), ]) ?>
         </fieldset>
     <?php endforeach; ?>
 

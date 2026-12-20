@@ -1,8 +1,5 @@
 <?php
-$session = session();
-$success = $session->getFlash('_success');
-$errors = $session->getFlash('_errors', []);
-?>
+$session = session(); $success = $session->getFlash('_success'); $errors = $session->getFlash('_errors', []); ?>
 <?php if ($success): ?>
     <div class="alert alert-success" role="status"><?= e($success) ?></div>
 <?php endif; ?>

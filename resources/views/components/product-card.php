@@ -1,89 +1,4 @@
-<?php
-/**
- * Premium catalogue card. All commercial and technical content comes from the
- * translated product payload; ProductCardPresenter only summarizes real data.
- *
- * @var Core\View\View $view
- * @var array{product?: array<string, mixed>, slug?: string, index?: int, heading?: string, saved?: bool, in_box?: bool} $props
- */
-$item = is_array($props['product'] ?? null) ? $props['product'] : [];
-$card = is_array($item['card'] ?? null)
-    ? $item['card']
-    : \Modules\Products\Services\ProductCardPresenter::make($item, isset($item['locale']) ? (string) $item['locale'] : null);
-$productId = (int) ($item['id'] ?? 0);
-$slug = (string) ($props['slug'] ?? $item['slug'] ?? '');
-$cardUrl = route('products.show', ['slug' => $slug]);
-$cardCode = trim((string) ($item['sku'] ?? ''));
-if ($cardCode === '') {
-    $cardCode = trim((string) ($item['model_code'] ?? ''));
-}
-$cardName = trim((string) ($item['name'] ?? ''));
-if ($cardName === '') {
-    $cardName = trans('products.name_pending');
-}
-$shortDesc = trim((string) ($item['short_description'] ?? ''));
-if ($shortDesc === '') {
-    $shortDesc = trim((string) ($item['description'] ?? ''));
-}
-/* The structured summary below already carries the verified dimensions;
-   keep the editorial excerpt concise instead of repeating the whole block. */
-foreach ([
-    'Verified drawing dimensions:',
-    'Doğrulanmış teknik çizim ölçüleri:',
-    'Ověřené rozměry z technického výkresu:',
-] as $dimMarker) {
-    $verifiedBlock = strpos($shortDesc, $dimMarker);
-    if ($verifiedBlock !== false) {
-        $shortDesc = trim(substr($shortDesc, 0, $verifiedBlock));
-    }
-}
-$heading = ($props['heading'] ?? 'h2') === 'h3' ? 'h3' : 'h2';
-$index = max(0, (int) ($props['index'] ?? 0));
-$fallbackImg = '/images/favicon.png';
-$rawImg = trim((string) ($item['image'] ?? ''));
-$img = $rawImg !== '' ? $rawImg : $fallbackImg;
-
-$cardSlides = [];
-foreach ((array) ($item['card_slides'] ?? []) as $slide) {
-    $slidePath = trim((string) ($slide['path'] ?? ''));
-    if ($slidePath !== '') {
-        $cardSlides[] = ['path' => $slidePath, 'kind' => (string) ($slide['kind'] ?? 'photo')];
-    }
-}
-if ($cardSlides === []) {
-    $cardSlides = [['path' => $img, 'kind' => 'photo']];
-}
-/* Storefront rule: an element with no image stays hidden. A product whose
-   every image file is missing would render as a broken-image icon, so the
-   whole card is skipped instead of being shown with the favicon placeholder. */
-$hasUsableImage = false;
-foreach ($cardSlides as $slide) {
-    $slidePathCheck = trim((string) $slide['path']);
-    if ($slidePathCheck !== '' && $slidePathCheck !== $fallbackImg && asset_file_exists($slidePathCheck)) {
-        $hasUsableImage = true;
-        break;
-    }
-}
-if (!$hasUsableImage) {
-    return;
-}
-$cardKinds = ['drawing' => trans('products.view_drawing'), 'situ' => trans('products.view_situ')];
-$isFeatured = !empty($item['is_featured']) || !empty($card['is_featured']);
-$colorVariants = is_array($item['color_variants'] ?? null) ? $item['color_variants'] : [];
-/* A collapsed colour-family card wears the NEW pill when any colour is new,
-   not only when the member currently representing the family is. */
-$isNew = !empty($card['is_new']);
-if (!$isNew) {
-    foreach ($colorVariants as $variant) {
-        if (!empty($variant['is_new']) || !empty($variant['card']['is_new'])) {
-            $isNew = true;
-            break;
-        }
-    }
-}
-$hasPrice = !empty($card['has_price']);
-$hasFeaturePanel = $card['features'] !== [];
-?>
+<?php $item = is_array($props['product'] ?? null) ? $props['product'] : []; $card = is_array($item['card'] ?? null) ? $item['card'] : \Modules\Products\Services\ProductCardPresenter::make($item, isset($item['locale']) ? (string) $item['locale'] : null); $productId = (int) ($item['id'] ?? 0); $slug = (string) ($props['slug'] ?? $item['slug'] ?? ''); $cardUrl = route('products.show', ['slug' => $slug]); $cardCode = trim((string) ($item['sku'] ?? '')); if ($cardCode === '') { $cardCode = trim((string) ($item['model_code'] ?? '')); } $cardName = trim((string) ($item['name'] ?? '')); if ($cardName === '') { $cardName = trans('products.name_pending'); } $shortDesc = trim((string) ($item['short_description'] ?? '')); if ($shortDesc === '') { $shortDesc = trim((string) ($item['description'] ?? '')); } foreach ([ 'Verified drawing dimensions:', 'Doğrulanmış teknik çizim ölçüleri:', 'Ověřené rozměry z technického výkresu:', ] as $dimMarker) { $verifiedBlock = strpos($shortDesc, $dimMarker); if ($verifiedBlock !== false) { $shortDesc = trim(substr($shortDesc, 0, $verifiedBlock)); } } $heading = ($props['heading'] ?? 'h2') === 'h3' ? 'h3' : 'h2'; $index = max(0, (int) ($props['index'] ?? 0)); $fallbackImg = '/images/favicon.png'; $rawImg = trim((string) ($item['image'] ?? '')); $img = $rawImg !== '' ? $rawImg : $fallbackImg; $cardSlides = []; foreach ((array) ($item['card_slides'] ?? []) as $slide) { $slidePath = trim((string) ($slide['path'] ?? '')); if ($slidePath !== '') { $cardSlides[] = ['path' => $slidePath, 'kind' => (string) ($slide['kind'] ?? 'photo')]; } } if ($cardSlides === []) { $cardSlides = [['path' => $img, 'kind' => 'photo']]; } $hasUsableImage = false; foreach ($cardSlides as $slide) { $slidePathCheck = trim((string) $slide['path']); if ($slidePathCheck !== '' && $slidePathCheck !== $fallbackImg && asset_file_exists($slidePathCheck)) { $hasUsableImage = true; break; } } if (!$hasUsableImage) { return; } $cardKinds = ['drawing' => trans('products.view_drawing'), 'situ' => trans('products.view_situ')]; $isFeatured = !empty($item['is_featured']) || !empty($card['is_featured']); $colorVariants = is_array($item['color_variants'] ?? null) ? $item['color_variants'] : []; $isNew = !empty($card['is_new']); if (!$isNew) { foreach ($colorVariants as $variant) { if (!empty($variant['is_new']) || !empty($variant['card']['is_new'])) { $isNew = true; break; } } } $hasPrice = !empty($card['has_price']); $hasFeaturePanel = $card['features'] !== []; ?>
 <article class="pcard<?= $isFeatured ? ' is-featured' : '' ?><?= $hasPrice ? ' has-price' : ' is-price-pending' ?>"
          data-product-card data-product-id="<?= $productId ?>"<?= $isFeatured ? ' data-featured="1"' : '' ?>
          style="--pcard-delay: <?= e((string) (0.04 * (($index % 6) + 1))) ?>s">
@@ -135,12 +50,7 @@ $hasFeaturePanel = $card['features'] !== [];
             <<?= $heading ?> class="pcard-title">
                 <a href="<?= e($cardUrl) ?>"><?= e($cardName) ?></a>
             </<?= $heading ?>>
-            <?= $view->component('favorite-button', [
-                'product_id' => $productId,
-                'name' => $cardName,
-                'variant' => 'card',
-                'on' => (bool) ($props['saved'] ?? false),
-            ]) ?>
+            <?= $view->component('favorite-button', [ 'product_id' => $productId, 'name' => $cardName, 'variant' => 'card', 'on' => (bool) ($props['saved'] ?? false), ]) ?>
         </div>
         <?php if ($cardCode !== ''): ?>
             <span class="pcard-code"><?= e($cardCode) ?></span>
@@ -194,15 +104,7 @@ $hasFeaturePanel = $card['features'] !== [];
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>
                 </a>
             </div>
-            <?= $view->component('box-button', [
-                'product_id' => $productId,
-                'name' => $cardName,
-                'variant' => 'cart',
-                'on' => (bool) ($props['in_box'] ?? false),
-                'label' => trans('products.add_to_cart'),
-                'disabled' => empty($card['cart_enabled']),
-                'disabled_label' => $card['cart_label'],
-            ]) ?>
+            <?= $view->component('box-button', [ 'product_id' => $productId, 'name' => $cardName, 'variant' => 'cart', 'on' => (bool) ($props['in_box'] ?? false), 'label' => trans('products.add_to_cart'), 'disabled' => empty($card['cart_enabled']), 'disabled_label' => $card['cart_label'], ]) ?>
         </div>
     </div>
 </article>

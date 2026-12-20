@@ -1,8 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<int, \Modules\Media\Models\Media> $items */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <form method="post" action="<?= e(route('admin.media.store')) ?>" enctype="multipart/form-data" class="stack admin-form">
     <?= csrf_field() ?>
     <div class="grid grid-2">
@@ -14,15 +10,7 @@ $view->layout('layouts.admin');
             <label class="field-label" for="media_collection_select">Collection</label>
             <select class="input" id="media_collection_select" name="collection" onchange="toggleNewCollectionInput(this)">
                 <?php
-                $collectionsList = $collections ?? [];
-                $hasGeneral = false;
-                foreach ($collectionsList as $col) {
-                    if ($col['collection'] === 'general') {
-                        $hasGeneral = true;
-                        break;
-                    }
-                }
-                ?>
+ $collectionsList = $collections ?? []; $hasGeneral = false; foreach ($collectionsList as $col) { if ($col['collection'] === 'general') { $hasGeneral = true; break; } } ?>
                 <?php foreach ($collectionsList as $col): ?>
                     <option value="<?= e($col['collection']) ?>" <?= $col['collection'] === ($collectionsList[0]['collection'] ?? '') ? 'selected' : '' ?>>
                         📁 <?= e($col['label'] ?? $col['collection']) ?> (<?= $col['count'] ?>)
@@ -41,27 +29,10 @@ $view->layout('layouts.admin');
     <?= $view->component('button', ['label' => trans('common.uploaded'), 'variant' => 'primary', 'type' => 'submit']) ?>
 </form>
 
-<script>
-function toggleNewCollectionInput(select) {
-    const wrap = document.getElementById('new_collection_wrapper');
-    const input = document.getElementById('new_collection_input');
-    if (!wrap || !input) return;
-    if (select.value === '__new__') {
-        wrap.style.display = 'block';
-        input.focus();
-        input.required = true;
-    } else {
-        wrap.style.display = 'none';
-        input.required = false;
-        input.value = '';
-    }
-}
-</script>
+<script>function toggleNewCollectionInput(select){const wrap=document.getElementById("new_collection_wrapper");const input=document.getElementById("new_collection_input");if(!wrap||!input)return;if(select.value==="__new__"){wrap.style.display="block";input.focus();input.required=true}else{wrap.style.display="none";input.required=false;input.value=""}}</script>
 
 <?php
-$activeCol = $activeCollection ?? '';
-$totalFiles = array_sum(array_column($collections ?? [], 'count'));
-?>
+$activeCol = $activeCollection ?? ''; $totalFiles = array_sum(array_column($collections ?? [], 'count')); ?>
 <div class="media-filter-bar" style="display: flex; gap: 8px; flex-wrap: wrap; margin: 1.5rem 0 1rem 0; align-items: center;">
     <span style="font-size: 0.85rem; font-weight: 600; color: var(--ds-text-muted, #64748b); margin-right: 4px;">Collection:</span>
     <a href="<?= e(route('admin.media.index')) ?>"
@@ -96,11 +67,7 @@ $totalFiles = array_sum(array_column($collections ?? [], 'count'));
                 </td>
             </tr>
         <?php else: ?>
-            <?php foreach ($items as $media):
-                $isImage = str_starts_with((string) $media->mime_type, 'image/')
-                    || in_array(strtolower((string) $media->extension), ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'], true);
-                $mediaUrl = asset($media->path);
-            ?>
+            <?php foreach ($items as $media): $isImage = str_starts_with((string) $media->mime_type, 'image/') || in_array(strtolower((string) $media->extension), ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'], true); $mediaUrl = asset($media->path); ?>
                 <tr>
                     <td><?= (int) $media->id ?></td>
                     <td style="width: 60px;">

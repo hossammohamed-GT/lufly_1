@@ -1,17 +1,4 @@
-<?php
-/** @var \Modules\Products\Models\Product $product */
-/** @var array<string, array<int, array<string, mixed>>> $mediaSections */
-
-$productId = (int) $product->id;
-$code = (string) ($product->model_code ?? '');
-$imageSections = [
-    'photos' => ['label' => trans('products.section_photos'), 'hint' => trans('products.section_photos_hint')],
-    'drawings' => ['label' => trans('products.section_drawings'), 'hint' => trans('products.section_drawings_hint')],
-    'situ' => ['label' => trans('products.section_situ'), 'hint' => trans('products.section_situ_hint')],
-];
-$mediaUrl = static fn (string $name, array $params = []): string => route('admin.products.media.' . $name, $params);
-$totalItems = array_sum(array_map('count', $mediaSections));
-?>
+<?php $productId = (int) $product->id; $code = (string) ($product->model_code ?? ''); $imageSections = [ 'photos' => ['label' => trans('products.section_photos'), 'hint' => trans('products.section_photos_hint')], 'drawings' => ['label' => trans('products.section_drawings'), 'hint' => trans('products.section_drawings_hint')], 'situ' => ['label' => trans('products.section_situ'), 'hint' => trans('products.section_situ_hint')], ]; $mediaUrl = static fn (string $name, array $params = []): string => route('admin.products.media.' . $name, $params); $totalItems = array_sum(array_map('count', $mediaSections)); ?>
 <div class="media-manager" data-media-root
      data-upload-url="<?= e($mediaUrl('store', ['id' => $productId])) ?>"
      data-bulk-delete-url="<?= e($mediaUrl('destroy-bulk', ['id' => $productId])) ?>"
@@ -63,17 +50,7 @@ $totalItems = array_sum(array_map('count', $mediaSections));
                 <div class="media-grid">
                     <?php foreach ($items as $index => $item): ?>
                         <?php
-                        $attachmentId = (int) ($item['attachment_id'] ?? 0);
-                        $isPrimary = (int) ($item['is_primary'] ?? 0) === 1 && $sectionKey === 'photos';
-                        $fileName = (string) ($item['filename'] ?? $item['original_name'] ?? '');
-                        $urls = [
-                            'replace' => $mediaUrl('replace', ['id' => $productId, 'attachmentId' => $attachmentId]),
-                            'destroy' => $mediaUrl('destroy', ['id' => $productId, 'attachmentId' => $attachmentId]),
-                            'primary' => $mediaUrl('primary', ['id' => $productId, 'attachmentId' => $attachmentId]),
-                            'move' => $mediaUrl('move', ['id' => $productId, 'attachmentId' => $attachmentId]),
-                            'order' => $mediaUrl('order', ['id' => $productId, 'attachmentId' => $attachmentId]),
-                        ];
-                        ?>
+ $attachmentId = (int) ($item['attachment_id'] ?? 0); $isPrimary = (int) ($item['is_primary'] ?? 0) === 1 && $sectionKey === 'photos'; $fileName = (string) ($item['filename'] ?? $item['original_name'] ?? ''); $urls = [ 'replace' => $mediaUrl('replace', ['id' => $productId, 'attachmentId' => $attachmentId]), 'destroy' => $mediaUrl('destroy', ['id' => $productId, 'attachmentId' => $attachmentId]), 'primary' => $mediaUrl('primary', ['id' => $productId, 'attachmentId' => $attachmentId]), 'move' => $mediaUrl('move', ['id' => $productId, 'attachmentId' => $attachmentId]), 'order' => $mediaUrl('order', ['id' => $productId, 'attachmentId' => $attachmentId]), ]; ?>
                         <figure class="media-card<?= $isPrimary ? ' is-primary' : '' ?>" data-attachment="<?= $attachmentId ?>">
                             <div class="media-card-media">
                                 <button type="button" class="adm-thumb" data-lightbox="product"

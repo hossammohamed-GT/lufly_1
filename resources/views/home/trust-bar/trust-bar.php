@@ -1,9 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->pushDeferredStyle('frontend/home/trust-bar/trust-bar.css');
-
-$contactUrl = route('contact');
-?>
+<?php $view->pushDeferredStyle('frontend/home/trust-bar/trust-bar.css'); $contactUrl = route('contact'); ?>
 <section class="band trust-bar" id="engineering-trust" aria-labelledby="trust-title">
     <div class="trust-inner">
         <div class="trust-head">
@@ -23,7 +18,7 @@ $contactUrl = route('contact');
         </div>
 
         <div class="trust-grid">
-            <!-- 01. Warranty & Structural Load -->
+            
             <article class="trust-item">
                 <div class="trust-item-top">
                     <span class="trust-icon" aria-hidden="true">
@@ -38,7 +33,7 @@ $contactUrl = route('contact');
                 <p><?= e(trans('home.trust_guarantee_desc')) ?></p>
             </article>
 
-            <!-- 02. Factory Direct & Water Economy -->
+            
             <article class="trust-item">
                 <div class="trust-item-top">
                     <span class="trust-icon" aria-hidden="true">
@@ -53,7 +48,7 @@ $contactUrl = route('contact');
                 <p><?= e(trans('home.trust_water_desc')) ?></p>
             </article>
 
-            <!-- 03. Vitreous Ceramic & Nano Glaze -->
+            
             <article class="trust-item">
                 <div class="trust-item-top">
                     <span class="trust-icon" aria-hidden="true">
@@ -68,7 +63,7 @@ $contactUrl = route('contact');
                 <p><?= e(trans('home.trust_ceramic_desc')) ?></p>
             </article>
 
-            <!-- 04. Logistics & Global Supply -->
+            
             <article class="trust-item">
                 <div class="trust-item-top">
                     <span class="trust-icon" aria-hidden="true">

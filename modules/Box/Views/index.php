@@ -1,44 +1,4 @@
-<?php
-/**
- * The quotation box, on the site.
- *
- * The same editorial shape as the saved list — coded header, a card grid, a
- * sticky side column — because it is the same kind of page: a list of pieces the
- * visitor collected. What differs is what it is for: every piece is waiting for a
- * price, the list has one link that opens it anywhere, and the last step sends
- * the whole box to the team, once, with the visitor's address on it.
- *
- * @var Core\View\View $view
- * @var string $locale
- * @var array<int, array<string, mixed>> $items
- * @var int $count
- * @var \Modules\Box\Models\Box|null $box
- * @var string $shareUrl
- * @var int $maxItems
- * @var string $shopMail
- */
-$view->layout('layouts.frontend');
-/* the box reuses the saved-list styling and adds its own button/panel touches */
-$view->pushStyle('frontend/favorites/favorites.css');
-$view->pushStyle('frontend/box/box.css');
-$view->pushScript('frontend/box/box.js');
-
-$items = $items ?? [];
-$count = (int) ($count ?? count($items));
-$locale = (string) ($locale ?? 'en');
-$shareUrl = (string) ($shareUrl ?? '');
-$maxItems = (int) ($maxItems ?? 40);
-$shopMail = (string) ($shopMail ?? 'info@lufly.tr');
-$fallbackImg = asset('/images/favicon.png');
-$savedEmail = (string) ($box->email ?? '');
-$savedNote = (string) ($box->note ?? '');
-
-$addEndpoint = route('box.add');
-$removeEndpoint = route('box.remove');
-$sendEndpoint = route('box.send');
-$clearEndpoint = route('box.clear');
-$countKey = $count === 1 ? 'box.list_count_one' : 'box.list_count_many';
-?>
+<?php $view->layout('layouts.frontend'); $view->pushStyle('frontend/favorites/favorites.css'); $view->pushStyle('frontend/box/box.css'); $view->pushScript('frontend/box/box.js'); $items = $items ?? []; $count = (int) ($count ?? count($items)); $locale = (string) ($locale ?? 'en'); $shareUrl = (string) ($shareUrl ?? ''); $maxItems = (int) ($maxItems ?? 40); $shopMail = (string) ($shopMail ?? 'info@lufly.tr'); $fallbackImg = asset('/images/favicon.png'); $savedEmail = (string) ($box->email ?? ''); $savedNote = (string) ($box->note ?? ''); $addEndpoint = route('box.add'); $removeEndpoint = route('box.remove'); $sendEndpoint = route('box.send'); $clearEndpoint = route('box.clear'); $countKey = $count === 1 ? 'box.list_count_one' : 'box.list_count_many'; ?>
 <main class="favs box" id="main"
       data-box-page
       data-box-endpoint="<?= e($addEndpoint) ?>"
@@ -117,13 +77,7 @@ $countKey = $count === 1 ? 'box.list_count_one' : 'box.list_count_many';
                     <div class="favs-grid" data-box-grid>
                         <?php foreach ($items as $index => $item): ?>
                             <?php
-                            $productId = (int) ($item['id'] ?? 0);
-                            $productUrl = (string) ($item['box_url'] ?? '#');
-                            $image = (string) ($item['image'] ?? '');
-                            $code = (string) ($item['model_code'] ?? $item['sku'] ?? '');
-                            $desc = trim((string) ($item['short_description'] ?? ''));
-                            $name = (string) ($item['name'] ?? '');
-                            ?>
+ $productId = (int) ($item['id'] ?? 0); $productUrl = (string) ($item['box_url'] ?? '#'); $image = (string) ($item['image'] ?? ''); $code = (string) ($item['model_code'] ?? $item['sku'] ?? ''); $desc = trim((string) ($item['short_description'] ?? '')); $name = (string) ($item['name'] ?? ''); ?>
                             <article class="fav-card" data-box-card="<?= $productId ?>"
                                      style="--fav-delay: <?= e((string) (0.05 * (int) (($index % 6) + 1))) ?>s">
                                 <a class="fav-card-media" href="<?= e($productUrl) ?>" tabindex="-1" aria-hidden="true">

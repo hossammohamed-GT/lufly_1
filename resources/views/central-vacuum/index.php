@@ -1,17 +1,5 @@
 <?php
-$view->layout('layouts.frontend');
-$view->pushStyle('lufly-central.css');
-$view->pushStyle('lufly-central-story.css');
-$view->pushScript('lufly-central.js');
-$view->pushScript('lufly-central-story.js');
-$tr = static fn (string $key): string => e(trans('central_vacuum.' . $key));
-$img = static fn (string $name): string => e(asset($name));
-
-/* One image for the whole story. The camera moves across it (zoom and pan)
-   as the user scrolls; the copy changes per chapter. Focus points live in the
-   script's KEYFRAMES list. */
-$total = 8;
-?>
+$view->layout('layouts.frontend'); $view->pushStyle('lufly-central.css'); $view->pushStyle('lufly-central-story.css'); $view->pushScript('lufly-central.js'); $view->pushScript('lufly-central-story.js'); $tr = static fn (string $key): string => e(trans('central_vacuum.' . $key)); $img = static fn (string $name): string => e(asset($name)); $total = 8; ?>
 <div class="lufly-central" data-lufly-central>
 
     <section class="lcs" data-lcs aria-label="<?= $tr('story_aria') ?>">
@@ -20,17 +8,7 @@ $total = 8;
                 <img class="lcs-img" src="<?= $img('images/central-vacuum/villa-01.jpg') ?>"
                      alt="<?= $tr('story_image_alt') ?>" width="3375" height="1900" fetchpriority="high" decoding="async">
                 <?php
-                /* same-framing variants: each one is faded in only while the camera
-                   is on its chapter (index = chapter position, 0-based) */
-                $variants = [
-                    1 => 'villa-02.jpg', // 02 network: brighter pipes and lit main lines
-                    2 => 'villa-03.jpg', // 03 wall inlets: inlets lit in every room
-                    4 => 'villa-05.jpg', // 05 cleaning journey: hose and dust path
-                    5 => 'villa-04.jpg', // 06 power unit: canister with collected dust
-                    6 => 'villa-06.jpg', // 07 coverage: freedom to clean every room
-                    7 => 'villa-07.jpg', // 08 integrated: calm final state
-                ];
-                foreach ($variants as $idx => $file): ?>
+ $variants = [ 1 => 'villa-02.jpg', 2 => 'villa-03.jpg', 4 => 'villa-05.jpg', 5 => 'villa-04.jpg', 6 => 'villa-06.jpg', 7 => 'villa-07.jpg', ]; foreach ($variants as $idx => $file): ?>
                 <img class="lcs-img lcs-img--variant" data-lcs-variant="<?= (int) $idx ?>"
                      src="<?= $img('images/central-vacuum/' . $file) ?>"
                      alt="" width="3375" height="1900" loading="lazy" decoding="async" aria-hidden="true">
@@ -40,9 +18,7 @@ $total = 8;
             <div class="lcs-shade" aria-hidden="true"></div>
 
             <div class="lcs-copy">
-                <?php for ($n = 1; $n <= $total; $n++):
-                    $k = sprintf('story_c%02d_', $n);
-                ?>
+                <?php for ($n = 1; $n <= $total; $n++): $k = sprintf('story_c%02d_', $n); ?>
                     <div class="lcs-chapter" data-lcs-chapter>
                         <span class="lcs-kicker"><?= $tr($k . 'kicker') ?></span>
                         <?php if ($n === 1): ?>

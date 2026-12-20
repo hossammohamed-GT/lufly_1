@@ -1,9 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<string, mixed> $seo */
-$keywords = is_array($seo['keywords'] ?? null) ? implode(', ', $seo['keywords']) : (string) ($seo['keywords'] ?? '');
-?>
+<?php $view->layout('layouts.admin'); $keywords = is_array($seo['keywords'] ?? null) ? implode(', ', $seo['keywords']) : (string) ($seo['keywords'] ?? ''); ?>
 <form method="post" action="<?= e(route('admin.seo.update')) ?>" class="stack admin-form">
     <?= csrf_field() ?>
     <?= $view->component('input', ['name' => 'title', 'label' => 'Meta title', 'value' => $seo['title'] ?? '', 'required' => true]) ?>

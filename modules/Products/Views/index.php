@@ -1,85 +1,4 @@
-<?php
-/**
- * Storefront catalog - machined editorial identity.
- * Coded header with result count, blueprint toolbar (search + sort),
- * three-level category atlas with descendant counts, editorial product cards
- * (main shot with a situ crossfade on hover), machined pagination.
- *
- * @var Core\View\View $view
- */
-$view->layout('layouts.frontend');
-$view->pushStyle('frontend/css/product-card.css');
-$view->pushStyle('frontend/css/live-search.css');
-$view->pushStyle('frontend/products/catalog/catalog.css');
-$view->pushScript('frontend/js/live-search.js');
-$view->pushScript('frontend/js/product-card-variants.js');
-$view->pushScript('frontend/products/catalog/catalog.js');
-$view->pushScript('frontend/products/catalog/catalog-dock.js');
-$view->pushStyle('frontend/components/skeleton/skeleton.css');
-$view->pushScript('frontend/components/skeleton/skeleton.js');
-$view->pushStyle('frontend/favorites/favorites.css');
-$view->pushScript('frontend/favorites/favorites.js');
-$view->pushStyle('frontend/box/box.css');
-$view->pushScript('frontend/box/box.js');
-/** @var Core\Database\Paginator $paginator */
-/** @var array $categories */
-/** @var array $categoryCounts */
-/** @var string $activeCategory */
-/** @var string $searchQuery */
-/** @var string $sort */
-/** @var string $locale */
-$categories = $categories ?? [];
-$categoryCounts = $categoryCounts ?? [];
-$activeCategory = $activeCategory ?? '';
-$categoryFallbackName = $categoryFallbackName ?? null;
-$searchQuery = $searchQuery ?? '';
-$sort = $sort ?? 'curated';
-$latestOnly = $latestOnly ?? false;
-$total = (int) $paginator->total();
-
-$sortOptions = [
-    'curated' => trans('products.sort_curated'),
-    'newest' => trans('products.sort_newest'),
-    'name' => trans('products.sort_name'),
-    'model' => trans('products.sort_model'),
-];
-
-$buildUrl = static function (array $overrides = []) use ($activeCategory, $searchQuery, $sort, $latestOnly): string {
-    $params = array_filter(array_merge([
-        'category' => $activeCategory !== '' ? $activeCategory : null,
-        'q' => $searchQuery !== '' ? $searchQuery : null,
-        'sort' => $sort !== 'curated' ? $sort : null,
-        'latest' => $latestOnly ? 1 : null,
-    ], $overrides), static fn ($v) => $v !== null && $v !== '');
-
-    return route('products.index') . (count($params) > 0 ? '?' . http_build_query($params) : '');
-};
-
-$heroImage = '/images/categories/001-bathroom.jpg';
-$heroName = trans('products.title');
-foreach ($categories as $category) {
-    if (($category['slug'] ?? '') === 'bathroom') {
-        $heroImage = trim((string) ($category['image'] ?? '')) ?: $heroImage;
-        $heroName = (string) ($category['name'] ?? $heroName);
-        break;
-    }
-}
-
-/* Products this visitor already saved, so every card shows the heart in the
-   right state before the script runs (one query, and none at all for a visitor
-   who never used the list). */
-$savedIds = [];
-if (feature('favorites', true) && class_exists(\Modules\Favorites\Services\FavoriteService::class)) {
-    $savedIds = array_flip(app(\Modules\Favorites\Services\FavoriteService::class)->productIds());
-}
-
-/* and the pieces already in the quotation box */
-$boxIds = [];
-if (feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class)) {
-    $boxIds = array_flip(app(\Modules\Box\Services\BoxService::class)->productIds());
-}
-$colorFamilies = app(\Modules\Products\Services\ProductColorFamilyService::class);
-?>
+<?php $view->layout('layouts.frontend'); $view->pushStyle('frontend/css/product-card.css'); $view->pushStyle('frontend/css/live-search.css'); $view->pushStyle('frontend/products/catalog/catalog.css'); $view->pushScript('frontend/js/live-search.js'); $view->pushScript('frontend/js/product-card-variants.js'); $view->pushScript('frontend/products/catalog/catalog.js'); $view->pushScript('frontend/products/catalog/catalog-dock.js'); $view->pushStyle('frontend/components/skeleton/skeleton.css'); $view->pushScript('frontend/components/skeleton/skeleton.js'); $view->pushStyle('frontend/favorites/favorites.css'); $view->pushScript('frontend/favorites/favorites.js'); $view->pushStyle('frontend/box/box.css'); $view->pushScript('frontend/box/box.js'); $categories = $categories ?? []; $categoryCounts = $categoryCounts ?? []; $activeCategory = $activeCategory ?? ''; $categoryFallbackName = $categoryFallbackName ?? null; $searchQuery = $searchQuery ?? ''; $sort = $sort ?? 'curated'; $latestOnly = $latestOnly ?? false; $total = (int) $paginator->total(); $sortOptions = [ 'curated' => trans('products.sort_curated'), 'newest' => trans('products.sort_newest'), 'name' => trans('products.sort_name'), 'model' => trans('products.sort_model'), ]; $buildUrl = static function (array $overrides = []) use ($activeCategory, $searchQuery, $sort, $latestOnly): string { $params = array_filter(array_merge([ 'category' => $activeCategory !== '' ? $activeCategory : null, 'q' => $searchQuery !== '' ? $searchQuery : null, 'sort' => $sort !== 'curated' ? $sort : null, 'latest' => $latestOnly ? 1 : null, ], $overrides), static fn ($v) => $v !== null && $v !== ''); return route('products.index') . (count($params) > 0 ? '?' . http_build_query($params) : ''); }; $heroImage = '/images/categories/001-bathroom.jpg'; $heroName = trans('products.title'); foreach ($categories as $category) { if (($category['slug'] ?? '') === 'bathroom') { $heroImage = trim((string) ($category['image'] ?? '')) ?: $heroImage; $heroName = (string) ($category['name'] ?? $heroName); break; } } $savedIds = []; if (feature('favorites', true) && class_exists(\Modules\Favorites\Services\FavoriteService::class)) { $savedIds = array_flip(app(\Modules\Favorites\Services\FavoriteService::class)->productIds()); } $boxIds = []; if (feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class)) { $boxIds = array_flip(app(\Modules\Box\Services\BoxService::class)->productIds()); } $colorFamilies = app(\Modules\Products\Services\ProductColorFamilyService::class); ?>
 <main class="catalog" id="main">
     <div class="catalog-inner">
         <header class="catalog-hero">
@@ -113,13 +32,7 @@ $colorFamilies = app(\Modules\Products\Services\ProductColorFamilyService::class
             </figure>
         </header>
 
-        <?= $view->component('category-explorer', [
-            'categories' => $categories,
-            'categoryCounts' => $categoryCounts,
-            'activeCategory' => $activeCategory,
-            'buildUrl' => $buildUrl,
-            'mode' => 'catalog',
-        ]) ?>
+        <?= $view->component('category-explorer', [ 'categories' => $categories, 'categoryCounts' => $categoryCounts, 'activeCategory' => $activeCategory, 'buildUrl' => $buildUrl, 'mode' => 'catalog', ]) ?>
 
         <div class="catalog-toolbar" data-livesearch
             data-livesearch-grid="[data-catalog-grid]"
@@ -140,12 +53,7 @@ $colorFamilies = app(\Modules\Products\Services\ProductColorFamilyService::class
                 <form method="GET" action="<?= e(route('products.index')) ?>" class="catalog-searchform" data-catalog-dock role="search" aria-label="<?= e(trans('products.catalog_dock_label')) ?>">
                     <input type="hidden" name="category" value="<?= e($activeCategory) ?>">
 
-                    <?= $view->component('catalog-category-picker', [
-                        'categories' => $categories,
-                        'categoryCounts' => $categoryCounts,
-                        'activeCategory' => $activeCategory,
-                        'buildUrl' => $buildUrl,
-                    ]) ?>
+                    <?= $view->component('catalog-category-picker', [ 'categories' => $categories, 'categoryCounts' => $categoryCounts, 'activeCategory' => $activeCategory, 'buildUrl' => $buildUrl, ]) ?>
 
                     <div class="catalog-search" data-catalog-field>
                         <span class="catalog-search-field">
@@ -224,13 +132,7 @@ $colorFamilies = app(\Modules\Products\Services\ProductColorFamilyService::class
                     </div>
                 <?php else: ?>
                 <?php foreach ($paginator->items() as $index => $product): ?>
-                    <?= $view->component('product-card', [
-                        'product' => $colorFamilies->attach($product->translate($locale), $locale, $savedIds, $boxIds),
-                        'slug' => $product->slug,
-                        'index' => $index,
-                        'saved' => isset($savedIds[(int) $product->getKey()]),
-                        'in_box' => isset($boxIds[(int) $product->getKey()]),
-                    ]) ?>
+                    <?= $view->component('product-card', [ 'product' => $colorFamilies->attach($product->translate($locale), $locale, $savedIds, $boxIds), 'slug' => $product->slug, 'index' => $index, 'saved' => isset($savedIds[(int) $product->getKey()]), 'in_box' => isset($boxIds[(int) $product->getKey()]), ]) ?>
                 <?php endforeach; ?>
                 <?php endif; ?>
             </div>
@@ -242,9 +144,7 @@ $colorFamilies = app(\Modules\Products\Services\ProductColorFamilyService::class
                         <a class="catpag-arrow" href="<?= e($buildUrl(['page' => $paginator->page() - 1])) ?>" aria-label="Previous">&larr;</a>
                     <?php endif; ?>
                     <?php
-                    $start = max(1, $paginator->page() - 2);
-                    $end = min($paginator->lastPage(), $paginator->page() + 2);
-                    if ($start > 1): ?>
+ $start = max(1, $paginator->page() - 2); $end = min($paginator->lastPage(), $paginator->page() + 2); if ($start > 1): ?>
                         <a class="catpag-num" href="<?= e($buildUrl(['page' => 1])) ?>">1</a>
                         <?php if ($start > 2): ?><span class="catpag-dots">&hellip;</span><?php endif; ?>
                     <?php endif; ?>

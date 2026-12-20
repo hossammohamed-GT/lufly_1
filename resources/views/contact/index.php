@@ -1,93 +1,8 @@
-<?php
-/**
- * Contact page.
- *
- * Structure, top to bottom:
- *   hero        - who you are talking to + trust badge + direct-line panel
- *   channels    - hotline / email / factory, every one icon-led
- *   form        - project enquiry, composed into an e-mail draft
- *   why         - four reassurance points
- *   quick       - one-tap request lines (prefilled e-mails)
- *   faq         - the questions the sales desk answers every day
- *
- * Every block is icon-led so the page has a readable structure at a glance.
- *
- * There is no messaging app on this site: the published number is a telephone
- * hotline only, and every written request leaves through e-mail.
- *
- * @var Core\View\View $view
- */
-$view->layout('layouts.frontend');
-$view->pushStyle('frontend/pages/contact.css');
-$view->pushScript('frontend/pages/contact.js');
-
-$phone = '+90 850 3040 817';
-$phoneHref = 'tel:+908503040817';
-$email = 'info@lufly.tr';
-
-$mail = static fn (string $subject, string $body): string => 'mailto:' . $email
-    . '?subject=' . rawurlencode($subject)
-    . '&body=' . rawurlencode($body);
-
-/* inline icon helper: keeps the markup readable and the set consistent */
-$icon = static function (string $name, int $size = 20): string {
-    $paths = [
-        'mail' => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
-        'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.26-1.26a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>',
-        'factory' => '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/><path d="M9 10h.01M15 10h.01"/>',
-        'pin' => '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
-        'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-        'bolt' => '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
-        'shield' => '<path d="M12 3 20 6.2v5.3c0 4.9-3.4 8.6-8 10.5-4.6-1.9-8-5.6-8-10.5V6.2L12 3Z"/><path d="m8.8 12 2.2 2.2 4.2-4.7"/>',
-        'badge' => '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.5 7 22l5-3 5 3-1.2-8.5"/>',
-        'ship' => '<path d="M3 17h18l-2 4H5l-2-4Z"/><path d="M5 17V9l7-4 7 4v8"/><path d="M12 5V2"/>',
-        'doc' => '<path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/>',
-        'cube' => '<path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/>',
-        'tag' => '<path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h9l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
-        'palette' => '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="15.5" cy="10" r="1"/>',
-        'chat' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/>',
-        'arrow' => '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
-        'plus' => '<path d="M12 5v14"/><path d="M5 12h14"/>',
-        'send' => '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/>',
-        'user' => '<path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="8" r="4"/>',
-        'globe' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>',
-        'building' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
-        'list' => '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
-    ];
-    $d = $paths[$name] ?? '';
-    return '<svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
-        . 'stroke-linecap="round" stroke-linejoin="round" width="' . $size . '" height="' . $size . '" aria-hidden="true">'
-        . $d . '</svg>';
-};
-
-$requestLines = [
-    ['code' => 'R-01', 'icon' => 'tag',     'key' => 'quick_quote',   'href' => $mail('Request for factory pricing', "Hello LUFLY Team,\n\nI would like to request direct factory pricing and project specifications for architectural sanitary ware.\n\nProject:\nQuantities:\nDelivery country:\n\nThank you.")],
-    ['code' => 'R-02', 'icon' => 'doc',     'key' => 'quick_catalog', 'href' => $mail('Request for the 2026 Master Technical PDF Catalog', "Hello LUFLY,\n\nPlease send the 2026 Master Technical PDF Catalog.\n\nThank you.")],
-    ['code' => 'R-03', 'icon' => 'cube',    'key' => 'quick_bim',     'href' => $mail('Request for BIM and 3D Revit files', "Hello LUFLY,\n\nI require BIM and 3D Revit files for project specification.\n\nProject:\nThank you.")],
-    ['code' => 'R-04', 'icon' => 'list',    'key' => 'quick_tender',  'href' => $mail('Request for the architect tender package', "Hello LUFLY,\n\nPlease send the complete 2026 Architect Tender Package (CAD/BIM/PDF).\n\nThank you.")],
-    ['code' => 'R-05', 'icon' => 'palette', 'key' => 'quick_finish',  'href' => $mail('Finish specification enquiry', "Hello LUFLY,\n\nI am specifying a finish for an architectural project. Please share high-res renders and export pricing.\n\nFinish:\nThank you.")],
-];
-
-$whyPoints = [
-    ['icon' => 'factory', 't' => 'why_1_t', 'd' => 'why_1_d'],
-    ['icon' => 'shield',  't' => 'why_2_t', 'd' => 'why_2_d'],
-    ['icon' => 'badge',   't' => 'why_3_t', 'd' => 'why_3_d'],
-    ['icon' => 'ship',    't' => 'why_4_t', 'd' => 'why_4_d'],
-];
-
-$faqs = [
-    ['q' => 'faq_1_q', 'a' => 'faq_1_a'],
-    ['q' => 'faq_2_q', 'a' => 'faq_2_a'],
-    ['q' => 'faq_3_q', 'a' => 'faq_3_a'],
-    ['q' => 'faq_4_q', 'a' => 'faq_4_a'],
-];
-
-$mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8';
-?>
+<?php $view->layout('layouts.frontend'); $view->pushStyle('frontend/pages/contact.css'); $view->pushScript('frontend/pages/contact.js'); $phone = '+90 850 3040 817'; $phoneHref = 'tel:+908503040817'; $email = 'info@lufly.tr'; $mail = static fn (string $subject, string $body): string => 'mailto:' . $email . '?subject=' . rawurlencode($subject) . '&body=' . rawurlencode($body); $icon = static function (string $name, int $size = 20): string { $paths = [ 'mail' => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>', 'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.26-1.26a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>', 'factory' => '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/><path d="M9 10h.01M15 10h.01"/>', 'pin' => '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>', 'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'bolt' => '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>', 'shield' => '<path d="M12 3 20 6.2v5.3c0 4.9-3.4 8.6-8 10.5-4.6-1.9-8-5.6-8-10.5V6.2L12 3Z"/><path d="m8.8 12 2.2 2.2 4.2-4.7"/>', 'badge' => '<circle cx="12" cy="8" r="6"/><path d="M8.2 13.5 7 22l5-3 5 3-1.2-8.5"/>', 'ship' => '<path d="M3 17h18l-2 4H5l-2-4Z"/><path d="M5 17V9l7-4 7 4v8"/><path d="M12 5V2"/>', 'doc' => '<path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/>', 'cube' => '<path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/>', 'tag' => '<path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h9l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>', 'palette' => '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="15.5" cy="10" r="1"/>', 'chat' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/>', 'arrow' => '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', 'plus' => '<path d="M12 5v14"/><path d="M5 12h14"/>', 'send' => '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/>', 'user' => '<path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="8" r="4"/>', 'globe' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>', 'building' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>', 'list' => '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>', ]; $d = $paths[$name] ?? ''; return '<svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' . 'stroke-linecap="round" stroke-linejoin="round" width="' . $size . '" height="' . $size . '" aria-hidden="true">' . $d . '</svg>'; }; $requestLines = [ ['code' => 'R-01', 'icon' => 'tag', 'key' => 'quick_quote', 'href' => $mail('Request for factory pricing', "Hello LUFLY Team,\n\nI would like to request direct factory pricing and project specifications for architectural sanitary ware.\n\nProject:\nQuantities:\nDelivery country:\n\nThank you.")], ['code' => 'R-02', 'icon' => 'doc', 'key' => 'quick_catalog', 'href' => $mail('Request for the 2026 Master Technical PDF Catalog', "Hello LUFLY,\n\nPlease send the 2026 Master Technical PDF Catalog.\n\nThank you.")], ['code' => 'R-03', 'icon' => 'cube', 'key' => 'quick_bim', 'href' => $mail('Request for BIM and 3D Revit files', "Hello LUFLY,\n\nI require BIM and 3D Revit files for project specification.\n\nProject:\nThank you.")], ['code' => 'R-04', 'icon' => 'list', 'key' => 'quick_tender', 'href' => $mail('Request for the architect tender package', "Hello LUFLY,\n\nPlease send the complete 2026 Architect Tender Package (CAD/BIM/PDF).\n\nThank you.")], ['code' => 'R-05', 'icon' => 'palette', 'key' => 'quick_finish', 'href' => $mail('Finish specification enquiry', "Hello LUFLY,\n\nI am specifying a finish for an architectural project. Please share high-res renders and export pricing.\n\nFinish:\nThank you.")], ]; $whyPoints = [ ['icon' => 'factory', 't' => 'why_1_t', 'd' => 'why_1_d'], ['icon' => 'shield', 't' => 'why_2_t', 'd' => 'why_2_d'], ['icon' => 'badge', 't' => 'why_3_t', 'd' => 'why_3_d'], ['icon' => 'ship', 't' => 'why_4_t', 'd' => 'why_4_d'], ]; $faqs = [ ['q' => 'faq_1_q', 'a' => 'faq_1_a'], ['q' => 'faq_2_q', 'a' => 'faq_2_a'], ['q' => 'faq_3_q', 'a' => 'faq_3_a'], ['q' => 'faq_4_q', 'a' => 'faq_4_a'], ]; $mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8'; ?>
 <main class="cpage" id="main">
     <div class="cpage-inner">
 
-        <!-- ============ hero ============ -->
+        
         <section class="cpage-hero">
             <div class="cpage-intro">
                 <p class="cpage-kicker">
@@ -103,7 +18,7 @@ $mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8';
                 </p>
             </div>
 
-            <!-- signature direct-line panel -->
+            
             <aside class="cpage-hot" aria-label="<?= e(trans('contact.hotline_title')) ?>">
                 <span class="cpage-hot-shimmer" aria-hidden="true"></span>
                 <span class="cpage-hot-grain" aria-hidden="true"></span>
@@ -125,7 +40,7 @@ $mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8';
             </aside>
         </section>
 
-        <!-- ============ channels ============ -->
+        
         <div class="cpage-grid">
             <article class="cpage-card">
                 <span class="cpage-card-icon" aria-hidden="true"><?= $icon('phone', 21) ?></span>
@@ -160,7 +75,7 @@ $mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8';
             </article>
         </div>
 
-        <!-- ============ enquiry form ============ -->
+        
         <section class="cpage-form-wrap" aria-labelledby="cform-title">
             <div class="cpage-form-head">
                 <span class="cpage-card-icon" aria-hidden="true"><?= $icon('chat', 21) ?></span>
@@ -218,7 +133,7 @@ $mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8';
             </form>
         </section>
 
-        <!-- ============ reassurance ============ -->
+        
         <section class="cpage-why" aria-labelledby="cwhy-title">
             <h2 class="cpage-section-title" id="cwhy-title">
                 <?= $icon('shield', 18) ?>
@@ -235,7 +150,7 @@ $mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8';
             </div>
         </section>
 
-        <!-- ============ quick request lines ============ -->
+        
         <section class="cpage-quick" aria-labelledby="cquick-title">
             <h2 class="cpage-section-title" id="cquick-title">
                 <?= $icon('bolt', 18) ?>
@@ -253,7 +168,7 @@ $mapUrl = 'https://maps.app.goo.gl/b4syJ4YpmdgtTV7d8';
             </div>
         </section>
 
-        <!-- ============ faq ============ -->
+        
         <section class="cpage-faq" aria-labelledby="cfaq-title">
             <h2 class="cpage-section-title" id="cfaq-title">
                 <?= $icon('chat', 18) ?>

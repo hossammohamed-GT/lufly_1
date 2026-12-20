@@ -1,33 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<int, array<string, mixed>> $tree */
-/** @var string $locale */
-
-/* Nested tree for the shared drill-down parent picker. */
-$buildTree = static function (array $nodes): array {
-    $childrenOf = [];
-    foreach ($nodes as $node) {
-        $parentId = (int) ($node['parent_id'] ?? 0);
-        $childrenOf[$parentId][] = $node;
-    }
-    $build = static function (int $parentId) use (&$build, $childrenOf): array {
-        $out = [];
-        foreach ($childrenOf[$parentId] ?? [] as $node) {
-            $out[] = [
-                'id' => (int) $node['id'],
-                'name' => (string) $node['name'],
-                'path' => (string) $node['path'],
-                'status' => (string) $node['status'],
-                'is_leaf' => (int) $node['children_count'] === 0,
-                'children' => $build((int) $node['id']),
-            ];
-        }
-        return $out;
-    };
-    return $build(0);
-};
-?>
+<?php $view->layout('layouts.admin'); $buildTree = static function (array $nodes): array { $childrenOf = []; foreach ($nodes as $node) { $parentId = (int) ($node['parent_id'] ?? 0); $childrenOf[$parentId][] = $node; } $build = static function (int $parentId) use (&$build, $childrenOf): array { $out = []; foreach ($childrenOf[$parentId] ?? [] as $node) { $out[] = [ 'id' => (int) $node['id'], 'name' => (string) $node['name'], 'path' => (string) $node['path'], 'status' => (string) $node['status'], 'is_leaf' => (int) $node['children_count'] === 0, 'children' => $build((int) $node['id']), ]; } return $out; }; return $build(0); }; ?>
 <div data-categories-page
      data-quick-url="<?= e(route('admin.categories.quick')) ?>"
      data-tree-url="<?= e(route('admin.categories.tree')) ?>">

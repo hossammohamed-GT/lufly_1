@@ -1,66 +1,8 @@
-<?php
-/**
- * @var Core\View\View $view
- *
- * HERO "Crafting Water" - cinematic full-bleed category showcase.
- *
- * One 100vh photograph runs under the navbar (the navbar is transparent while
- * the hero is on screen). Everything floats above the photo: the copy column
- * on the left, the scroll cue, the scene progress dots and the trust strip.
- * The four scenes slide in from the side (hero.js), while the active dot
- * contracts until the next scene takes over.
- *
- * Trans keys: home.hero_* (en / tr / cs).
- */
-$view->pushStyle('frontend/home/hero/hero.css');
-$view->pushScript('frontend/home/hero/hero.js');
-
-/* The artwork is cached for a year: bump this with every image re-shoot so
-   returning visitors actually receive the new files. */
-$heroImgV = '2026-10-01.3';
-
-/* LCP: the first scene is the largest paint. One master-quality lossless
-   file serves every screen - no rendition ladder, no reduced variants. */
-$firstImg = 'hero-bathroom';
-$view->pushPreload(asset('images/hero/' . $firstImg . '.webp') . '?v=' . $heroImgV, [
-    'as' => 'image',
-    'type' => 'image/webp',
-    'fetchpriority' => 'high',
-]);
-
-/* The four core worlds, in autoplay order. The hero focuses on fittings,
-   mirrors and installed hardware rather than ceramic products. */
-$heroScenes = [
-    [
-        'key' => 'bathroom', 'label' => 'hero_tab_bathroom',
-        'url' => route('products.index', ['category' => 'bathroom.mixers.basin-mixers']),
-        'alt' => 'Luxury bathroom fittings with a sculptural basin mixer and mirror',
-    ],
-    [
-        'key' => 'kitchen', 'label' => 'hero_tab_kitchen',
-        'url' => route('products.index', ['category' => 'kitchen.kitchen-mixers']),
-        'alt' => 'Luxury kitchen with a sculptural pull-down mixer and sink hardware',
-    ],
-    [
-        'key' => 'handicap', 'label' => 'hero_tab_accessible',
-        'url' => route('products.index', ['category' => 'accessibility']),
-        'alt' => 'Elegant accessible bathroom with refined grab rails and comfortable fittings',
-    ],
-    [
-        'key' => 'kids', 'label' => 'hero_tab_kids',
-        'url' => route('products.index', ['category' => 'kids']),
-        'alt' => 'Premium child-friendly bathroom fittings with a colorful mixer and mirror',
-    ],
-];
-
-?>
+<?php $view->pushStyle('frontend/home/hero/hero.css'); $view->pushScript('frontend/home/hero/hero.js'); $heroImgV = '2026-10-01.3'; $firstImg = 'hero-bathroom'; $view->pushPreload(asset('images/hero/' . $firstImg . '.webp') . '?v=' . $heroImgV, [ 'as' => 'image', 'type' => 'image/webp', 'fetchpriority' => 'high', ]); $heroScenes = [ [ 'key' => 'bathroom', 'label' => 'hero_tab_bathroom', 'url' => route('products.index', ['category' => 'bathroom.mixers.basin-mixers']), 'alt' => 'Luxury bathroom fittings with a sculptural basin mixer and mirror', ], [ 'key' => 'kitchen', 'label' => 'hero_tab_kitchen', 'url' => route('products.index', ['category' => 'kitchen.kitchen-mixers']), 'alt' => 'Luxury kitchen with a sculptural pull-down mixer and sink hardware', ], [ 'key' => 'handicap', 'label' => 'hero_tab_accessible', 'url' => route('products.index', ['category' => 'accessibility']), 'alt' => 'Elegant accessible bathroom with refined grab rails and comfortable fittings', ], [ 'key' => 'kids', 'label' => 'hero_tab_kids', 'url' => route('products.index', ['category' => 'kids']), 'alt' => 'Premium child-friendly bathroom fittings with a colorful mixer and mirror', ], ]; ?>
 
 <section class="hero" id="lufly-hero" data-hero aria-label="<?= e(trans('home.hero_tabs_label')) ?>">
 
-    <!-- Scene stack: every frame is in the DOM; the engine hands scenes off
-         from the side without exposing a blank frame. Only the first one ships
-         a real src - the rest is promoted one by one after the first paint,
-         so the visit never waits for four photos. -->
+    
     <div class="hero-media" aria-hidden="true">
         <?php foreach ($heroScenes as $i => $s): ?>
             <?php if ($i === 0): ?>
@@ -80,12 +22,11 @@ $heroScenes = [
             <?php endif; ?>
         <?php endforeach; ?>
 
-        <!-- readability gradients: navbar strip on top, copy on the start
-             side, tabs + trust strip along the bottom -->
+        
         <div class="hero-shade"></div>
     </div>
 
-    <!-- Copy column -->
+    
     <div class="hero-body">
         <div class="hero-copy">
             <p class="hero-kicker">
@@ -119,16 +60,13 @@ $heroScenes = [
         </div>
     </div>
 
-    <!-- Scroll cue -->
+    
     <a class="hero-scroll" href="#engineering-trust" data-hero-scroll>
         <span class="hero-scroll-mouse" aria-hidden="true"><i class="hero-scroll-wheel"></i></span>
         <span class="hero-scroll-text"><?= e(trans('home.hero_scroll')) ?></span>
     </a>
 
-    <!-- Scene selector: four compact progress dots replace the thumbnail cards.
-         The active dot stretches into a line, then contracts until the next
-         scene enters from the side. The labels stay available to screen
-         readers and keyboard users. -->
+    
     <nav class="hero-tabs" data-hero-tabs aria-label="<?= e(trans('home.hero_tabs_label')) ?>">
         <?php foreach ($heroScenes as $i => $s): ?>
             <div class="hero-tab<?= $i === 0 ? ' is-active' : '' ?>" data-hero-panel="<?= (int) $i ?>">
@@ -145,7 +83,7 @@ $heroScenes = [
         <?php endforeach; ?>
     </nav>
 
-    <!-- Trust strip -->
+    
     <div class="hero-trust" aria-label="LUFLY">
         <div class="hero-trust-item">
             <span class="hero-trust-icon" aria-hidden="true">

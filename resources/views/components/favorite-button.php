@@ -1,33 +1,4 @@
-<?php
-/**
- * Save-to-favorites toggle.
- *
- * Rendered wherever a product appears (catalogue card, product page, saved
- * list). With JavaScript it posts to the favourites endpoint and updates every
- * copy of itself for that product; the markup already carries the correct state
- * server-side, so the button is right even before the script loads.
- *
- * @var Core\View\View $view
- * @var array{product_id?: int|string, name?: string, variant?: string, on?: bool, label?: string} $props
- */
-if (!feature('favorites', true)) {
-    return;
-}
-
-$productId = (int) ($props['product_id'] ?? 0);
-if ($productId <= 0) {
-    return;
-}
-
-$variant = (string) ($props['variant'] ?? 'card');
-$on = (bool) ($props['on'] ?? false);
-$name = trim((string) ($props['name'] ?? ''));
-$label = $on
-    ? trans('favorites.saved')
-    : (string) ($props['label'] ?? trans('favorites.save'));
-$addedMessage = trans('favorites.added_named', ['name' => $name]);
-$removedMessage = trans('favorites.removed_named', ['name' => $name]);
-?>
+<?php if (!feature('favorites', true)) { return; } $productId = (int) ($props['product_id'] ?? 0); if ($productId <= 0) { return; } $variant = (string) ($props['variant'] ?? 'card'); $on = (bool) ($props['on'] ?? false); $name = trim((string) ($props['name'] ?? '')); $label = $on ? trans('favorites.saved') : (string) ($props['label'] ?? trans('favorites.save')); $addedMessage = trans('favorites.added_named', ['name' => $name]); $removedMessage = trans('favorites.removed_named', ['name' => $name]); ?>
 <button type="button"
         class="favbtn favbtn-<?= e($variant) ?><?= $on ? ' is-on' : '' ?>"
         data-fav-toggle

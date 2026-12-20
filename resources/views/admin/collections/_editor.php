@@ -1,13 +1,4 @@
-<?php
-/** @var array<string, mixed> $collection */
-/** @var array<string, array<string, mixed>> $translations */
-
-$id = (int) $collection['id'];
-$locales = $translator->locales();
-$fallback = (string) config('localization.fallback', 'en');
-$status = (string) ($collection['status'] ?? 'active');
-$image = trim((string) ($collection['image'] ?? ''));
-?>
+<?php $id = (int) $collection['id']; $locales = $translator->locales(); $fallback = (string) config('localization.fallback', 'en'); $status = (string) ($collection['status'] ?? 'active'); $image = trim((string) ($collection['image'] ?? '')); ?>
 <div class="card-editor" data-editor-root>
     <section class="editor-block">
         <h3 class="editor-block-title"><?= e(trans('categories.image')) ?></h3>

@@ -1,8 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.frontend');
-$view->pushStyle('frontend/errors/errors.css');
-?>
+<?php $view->layout('layouts.frontend'); $view->pushStyle('frontend/errors/errors.css'); ?>
 <section class="container error-page">
     <p class="error-code">422</p>
     <h1 class="error-title"><?= e($title ?? 'Unprocessable Entity') ?></h1>

@@ -1,12 +1,4 @@
-<?php
-/** @var array<string, mixed> $collection */
-/** @var string $locale */
-
-$id = (int) $collection['id'];
-$status = (string) ($collection['status'] ?? 'active');
-$image = trim((string) ($collection['image'] ?? ''));
-$inUse = (int) ($collection['products_total'] ?? 0) > 0;
-?>
+<?php $id = (int) $collection['id']; $status = (string) ($collection['status'] ?? 'active'); $image = trim((string) ($collection['image'] ?? '')); $inUse = (int) ($collection['products_total'] ?? 0) > 0; ?>
 <div class="cat-row<?= $status !== 'active' ? ' is-inactive' : '' ?>"
      data-generic-row="<?= $id ?>"
      data-id="<?= $id ?>"

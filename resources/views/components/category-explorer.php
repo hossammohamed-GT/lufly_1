@@ -1,123 +1,4 @@
-<?php
-/**
- * Reusable three-level category atlas.
- *
- * All nodes and links are rendered by the server. JavaScript only enhances
- * drill-down navigation; without it every category still opens its filtered
- * product collection. Product counts, when supplied, already include all
- * descendants through CategoryService.
- *
- * @var Core\View\View $view
- * @var array<int, array<string, mixed>> $categories
- */
-$view->pushDeferredStyle('frontend/components/category-explorer/category-explorer.css');
-$view->pushScript('frontend/components/category-explorer/category-explorer.js');
-
-$tree = is_array($categories ?? null) ? array_values($categories) : [];
-if ($tree === []) {
-    return;
-}
-
-$mode = ($mode ?? 'home') === 'catalog' ? 'catalog' : 'home';
-$activeSlug = trim((string) ($activeCategory ?? ''));
-$counts = is_array($categoryCounts ?? null) ? $categoryCounts : null;
-if ($counts !== null) {
-    $pruneEmpty = static function (array $items) use (&$pruneEmpty, $counts): array {
-        $filtered = [];
-        foreach ($items as $item) {
-            $slug = trim((string) ($item['slug'] ?? ''));
-            if ($slug === '' || (int) ($counts[$slug] ?? 0) <= 0) {
-                continue;
-            }
-            $item['children'] = is_array($item['children'] ?? null) ? $pruneEmpty($item['children']) : [];
-            $filtered[] = $item;
-        }
-        return $filtered;
-    };
-    $tree = $pruneEmpty($tree);
-    if ($tree === []) {
-        return;
-    }
-}
-/* Categories with no usable image (empty path, or the file is gone from
-   disk) are hidden entirely — the atlas never shows favicon placeholder
-   cards. A root without an image hides its whole branch. */
-$pruneNoImage = static function (array $items) use (&$pruneNoImage): array {
-    $filtered = [];
-    foreach ($items as $item) {
-        $imgPath = trim((string) ($item['image'] ?? ''));
-        if ($imgPath === '' || !asset_file_exists($imgPath)) {
-            continue;
-        }
-        $item['children'] = is_array($item['children'] ?? null) ? $pruneNoImage($item['children']) : [];
-        $filtered[] = $item;
-    }
-    return $filtered;
-};
-$tree = $pruneNoImage($tree);
-if ($tree === []) {
-    return;
-}
-$urlBuilder = $buildUrl ?? null;
-$fallbackImage = asset('images/favicon.png');
-
-$nodes = [];
-$order = [];
-$walk = function (array $items, array $ancestors = [], string $rootSlug = '') use (&$walk, &$nodes, &$order): void {
-    foreach ($items as $item) {
-        $slug = trim((string) ($item['slug'] ?? ''));
-        if ($slug === '') {
-            continue;
-        }
-        $name = trim((string) ($item['name'] ?? '')) ?: $slug;
-        $children = is_array($item['children'] ?? null) ? array_values($item['children']) : [];
-        $lineage = [...$ancestors, ['slug' => $slug, 'name' => $name]];
-        $node = $item;
-        $node['slug'] = $slug;
-        $node['name'] = $name;
-        $node['children'] = $children;
-        $node['lineage'] = $lineage;
-        $node['root'] = $rootSlug !== '' ? $rootSlug : $slug;
-        $nodes[$slug] = $node;
-        $order[] = $slug;
-        $walk($children, $lineage, (string) $node['root']);
-    }
-};
-$walk($tree);
-
-$selectedSlug = isset($nodes[$activeSlug]) ? $activeSlug : '';
-$selectedRoot = $selectedSlug !== '' ? (string) ($nodes[$selectedSlug]['root'] ?? '') : '';
-$openPanelSlug = $selectedSlug;
-if ($mode === 'catalog' && $selectedSlug !== '' && isset($nodes[$selectedSlug])) {
-    $selectedNode = $nodes[$selectedSlug];
-    $selectedDepth = (int) ($selectedNode['depth'] ?? count($selectedNode['lineage'] ?? []));
-    $selectedChildren = is_array($selectedNode['children'] ?? null) ? $selectedNode['children'] : [];
-    if ($selectedDepth >= 2 && $selectedChildren === []) {
-        $lineage = is_array($selectedNode['lineage'] ?? null) ? $selectedNode['lineage'] : [];
-        $parentSlug = count($lineage) >= 2 ? (string) ($lineage[count($lineage) - 2]['slug'] ?? '') : '';
-        if ($parentSlug !== '' && isset($nodes[$parentSlug])) {
-            $openPanelSlug = $parentSlug;
-        }
-    }
-}
-
-$categoryUrl = static function (string $slug) use ($urlBuilder): string {
-    if (is_callable($urlBuilder)) {
-        return (string) $urlBuilder(['category' => $slug !== '' ? $slug : null, 'page' => null]);
-    }
-
-    return route('products.index', $slug !== '' ? ['category' => $slug] : []);
-};
-$productsUrl = static fn (string $slug): string => $categoryUrl($slug) . '#catalog-results';
-$childLabel = static fn (int $number): string => $number === 1
-    ? trans('products.category_children_one')
-    : trans('products.category_children_many', ['n' => number_format($number)]);
-$productLabel = static fn (int $number): string => $number === 1
-    ? trans('products.results_one')
-    : trans('products.results_many', ['n' => number_format($number)]);
-$levelLabel = static fn (int $depth): string => trans('products.category_level_' . min(3, max(1, $depth)));
-$isLifestyle = static fn (string $path): bool => (bool) preg_match('/\.jpe?g$/i', $path);
-?>
+<?php $view->pushDeferredStyle('frontend/components/category-explorer/category-explorer.css'); $view->pushScript('frontend/components/category-explorer/category-explorer.js'); $tree = is_array($categories ?? null) ? array_values($categories) : []; if ($tree === []) { return; } $mode = ($mode ?? 'home') === 'catalog' ? 'catalog' : 'home'; $activeSlug = trim((string) ($activeCategory ?? '')); $counts = is_array($categoryCounts ?? null) ? $categoryCounts : null; if ($counts !== null) { $pruneEmpty = static function (array $items) use (&$pruneEmpty, $counts): array { $filtered = []; foreach ($items as $item) { $slug = trim((string) ($item['slug'] ?? '')); if ($slug === '' || (int) ($counts[$slug] ?? 0) <= 0) { continue; } $item['children'] = is_array($item['children'] ?? null) ? $pruneEmpty($item['children']) : []; $filtered[] = $item; } return $filtered; }; $tree = $pruneEmpty($tree); if ($tree === []) { return; } } $pruneNoImage = static function (array $items) use (&$pruneNoImage): array { $filtered = []; foreach ($items as $item) { $imgPath = trim((string) ($item['image'] ?? '')); if ($imgPath === '' || !asset_file_exists($imgPath)) { continue; } $item['children'] = is_array($item['children'] ?? null) ? $pruneNoImage($item['children']) : []; $filtered[] = $item; } return $filtered; }; $tree = $pruneNoImage($tree); if ($tree === []) { return; } $urlBuilder = $buildUrl ?? null; $fallbackImage = asset('images/favicon.png'); $nodes = []; $order = []; $walk = function (array $items, array $ancestors = [], string $rootSlug = '') use (&$walk, &$nodes, &$order): void { foreach ($items as $item) { $slug = trim((string) ($item['slug'] ?? '')); if ($slug === '') { continue; } $name = trim((string) ($item['name'] ?? '')) ?: $slug; $children = is_array($item['children'] ?? null) ? array_values($item['children']) : []; $lineage = [...$ancestors, ['slug' => $slug, 'name' => $name]]; $node = $item; $node['slug'] = $slug; $node['name'] = $name; $node['children'] = $children; $node['lineage'] = $lineage; $node['root'] = $rootSlug !== '' ? $rootSlug : $slug; $nodes[$slug] = $node; $order[] = $slug; $walk($children, $lineage, (string) $node['root']); } }; $walk($tree); $selectedSlug = isset($nodes[$activeSlug]) ? $activeSlug : ''; $selectedRoot = $selectedSlug !== '' ? (string) ($nodes[$selectedSlug]['root'] ?? '') : ''; $openPanelSlug = $selectedSlug; if ($mode === 'catalog' && $selectedSlug !== '' && isset($nodes[$selectedSlug])) { $selectedNode = $nodes[$selectedSlug]; $selectedDepth = (int) ($selectedNode['depth'] ?? count($selectedNode['lineage'] ?? [])); $selectedChildren = is_array($selectedNode['children'] ?? null) ? $selectedNode['children'] : []; if ($selectedDepth >= 2 && $selectedChildren === []) { $lineage = is_array($selectedNode['lineage'] ?? null) ? $selectedNode['lineage'] : []; $parentSlug = count($lineage) >= 2 ? (string) ($lineage[count($lineage) - 2]['slug'] ?? '') : ''; if ($parentSlug !== '' && isset($nodes[$parentSlug])) { $openPanelSlug = $parentSlug; } } } $categoryUrl = static function (string $slug) use ($urlBuilder): string { if (is_callable($urlBuilder)) { return (string) $urlBuilder(['category' => $slug !== '' ? $slug : null, 'page' => null]); } return route('products.index', $slug !== '' ? ['category' => $slug] : []); }; $productsUrl = static fn (string $slug): string => $categoryUrl($slug) . '#catalog-results'; $childLabel = static fn (int $number): string => $number === 1 ? trans('products.category_children_one') : trans('products.category_children_many', ['n' => number_format($number)]); $productLabel = static fn (int $number): string => $number === 1 ? trans('products.results_one') : trans('products.results_many', ['n' => number_format($number)]); $levelLabel = static fn (int $depth): string => trans('products.category_level_' . min(3, max(1, $depth))); $isLifestyle = static fn (string $path): bool => (bool) preg_match('/\.jpe?g$/i', $path); ?>
 <section class="category-explorer category-explorer--<?= e($mode) ?>"
          id="<?= $mode === 'home' ? 'categories' : 'category-explorer' ?>"
          data-category-explorer data-selected="<?= e($selectedSlug) ?>">
@@ -145,16 +26,7 @@ $isLifestyle = static fn (string $path): bool => (bool) preg_match('/\.jpe?g$/i'
                 <div class="category-root-list">
                     <?php foreach ($tree as $rootIndex => $root): ?>
                         <?php
-                        $rootSlug = (string) $root['slug'];
-                        $name = (string) ($root['name'] ?? $rootSlug);
-                        $image = trim((string) ($root['image'] ?? '')) ?: '/images/favicon.png';
-                        $children = is_array($root['children'] ?? null) ? $root['children'] : [];
-                        $isActive = $selectedRoot === $rootSlug;
-                        $isLead = $selectedRoot !== '' ? $isActive : $rootIndex === 0;
-                        $meta = $counts !== null
-                            ? $productLabel((int) ($counts[$rootSlug] ?? 0))
-                            : (count($children) > 0 ? $childLabel(count($children)) : trans('products.category_view_products'));
-                        ?>
+ $rootSlug = (string) $root['slug']; $name = (string) ($root['name'] ?? $rootSlug); $image = trim((string) ($root['image'] ?? '')) ?: '/images/favicon.png'; $children = is_array($root['children'] ?? null) ? $root['children'] : []; $isActive = $selectedRoot === $rootSlug; $isLead = $selectedRoot !== '' ? $isActive : $rootIndex === 0; $meta = $counts !== null ? $productLabel((int) ($counts[$rootSlug] ?? 0)) : (count($children) > 0 ? $childLabel(count($children)) : trans('products.category_view_products')); ?>
                         <a href="<?= e($categoryUrl($rootSlug)) ?>"
                            class="category-root category-root--shape-<?= ($rootIndex % 4) + 1 ?><?= $isActive ? ' is-active' : '' ?><?= $isLead ? ' is-lead' : '' ?>"
                            data-category-select="<?= e($rootSlug) ?>" data-category-root="<?= e($rootSlug) ?>"
@@ -177,17 +49,7 @@ $isLifestyle = static fn (string $path): bool => (bool) preg_match('/\.jpe?g$/i'
                             <?php foreach ($order as $slug): ?>
                                 <?php if ((string) $nodes[$slug]['root'] !== $rootSlug) { continue; } ?>
                                 <?php
-                                $node = $nodes[$slug];
-                                $name = (string) $node['name'];
-                                $depth = (int) ($node['depth'] ?? 1);
-                                $children = $node['children'];
-                                $image = trim((string) ($node['image'] ?? '')) ?: '/images/favicon.png';
-                                $description = trim((string) ($node['description'] ?? ''));
-                                $isSelected = $slug === $openPanelSlug;
-                                $panelId = 'category-panel-' . $mode . '-' . (int) $node['id'];
-                                $hasRootContext = $depth === 2 && $children !== [] && isset($nodes[(string) $node['root']]);
-                                $contextRoot = $hasRootContext ? $nodes[(string) $node['root']] : null;
-                                ?>
+ $node = $nodes[$slug]; $name = (string) $node['name']; $depth = (int) ($node['depth'] ?? 1); $children = $node['children']; $image = trim((string) ($node['image'] ?? '')) ?: '/images/favicon.png'; $description = trim((string) ($node['description'] ?? '')); $isSelected = $slug === $openPanelSlug; $panelId = 'category-panel-' . $mode . '-' . (int) $node['id']; $hasRootContext = $depth === 2 && $children !== [] && isset($nodes[(string) $node['root']]); $contextRoot = $hasRootContext ? $nodes[(string) $node['root']] : null; ?>
                                 <article id="<?= e($panelId) ?>" class="category-panel"
                                          data-category-panel="<?= e($slug) ?>" data-root="<?= e((string) $node['root']) ?>" data-depth="<?= (int) $depth ?>"
                                          aria-labelledby="category-heading-<?= e($mode) ?>-<?= (int) $node['id'] ?>"
@@ -211,11 +73,7 @@ $isLifestyle = static fn (string $path): bool => (bool) preg_match('/\.jpe?g$/i'
                                     <div class="category-panel-hero<?= $hasRootContext ? ' has-root-context' : '' ?>">
                                         <?php if ($hasRootContext): ?>
                                             <?php
-                                            $contextSlug = (string) $contextRoot['slug'];
-                                            $contextName = (string) ($contextRoot['name'] ?? $contextSlug);
-                                            $contextImage = trim((string) ($contextRoot['image'] ?? '')) ?: '/images/favicon.png';
-                                            $contextChildren = is_array($contextRoot['children'] ?? null) ? $contextRoot['children'] : [];
-                                            ?>
+ $contextSlug = (string) $contextRoot['slug']; $contextName = (string) ($contextRoot['name'] ?? $contextSlug); $contextImage = trim((string) ($contextRoot['image'] ?? '')) ?: '/images/favicon.png'; $contextChildren = is_array($contextRoot['children'] ?? null) ? $contextRoot['children'] : []; ?>
                                             <div class="category-root-context">
                                                 <span class="category-root-context-image<?= $isLifestyle($contextImage) ? ' is-lifestyle' : '' ?>" aria-hidden="true">
                                                     <img src="<?= e(asset(ltrim($contextImage, '/'))) ?>" alt="" loading="lazy" decoding="async" width="320" height="220"
@@ -292,16 +150,7 @@ $isLifestyle = static fn (string $path): bool => (bool) preg_match('/\.jpe?g$/i'
                                         <div class="category-child-grid">
                                             <?php foreach ($children as $child): ?>
                                                 <?php
-                                                $childSlug = (string) $child['slug'];
-                                                $childName = (string) ($child['name'] ?? $childSlug);
-                                                $childImage = trim((string) ($child['image'] ?? '')) ?: '/images/favicon.png';
-                                                $grandchildren = is_array($child['children'] ?? null) ? $child['children'] : [];
-                                                $isLeafChild = $grandchildren === [];
-                                                $isChildActive = $mode === 'catalog' && $isLeafChild && $selectedSlug === $childSlug;
-                                                $childMeta = $counts !== null
-                                                    ? $productLabel((int) ($counts[$childSlug] ?? 0))
-                                                    : ($grandchildren !== [] ? $childLabel(count($grandchildren)) : trans('products.category_view_products'));
-                                                ?>
+ $childSlug = (string) $child['slug']; $childName = (string) ($child['name'] ?? $childSlug); $childImage = trim((string) ($child['image'] ?? '')) ?: '/images/favicon.png'; $grandchildren = is_array($child['children'] ?? null) ? $child['children'] : []; $isLeafChild = $grandchildren === []; $isChildActive = $mode === 'catalog' && $isLeafChild && $selectedSlug === $childSlug; $childMeta = $counts !== null ? $productLabel((int) ($counts[$childSlug] ?? 0)) : ($grandchildren !== [] ? $childLabel(count($grandchildren)) : trans('products.category_view_products')); ?>
                                                 <a href="<?= e($grandchildren !== [] ? $categoryUrl($childSlug) : $productsUrl($childSlug)) ?>"
                                                     class="category-child<?= $isChildActive ? ' is-active' : '' ?>"
                                                     data-category-leaf="<?= $isLeafChild ? 'true' : 'false' ?>"

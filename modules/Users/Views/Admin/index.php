@@ -1,8 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var Core\Database\Paginator $paginator */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <div class="admin-toolbar">
     <span></span>
     <?= $view->component('button', ['label' => trans('common.create_user'), 'variant' => 'primary', 'href' => route('admin.users.create')]) ?>

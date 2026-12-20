@@ -1,9 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var Core\Database\Paginator $paginator */
-/** @var array<int, array<string, mixed>> $items */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <div class="admin-toolbar">
     <p class="admin-hint"><?= e(trans('announcements.hint')) ?></p>
     <?= $view->component('button', ['label' => trans('common.create_announcement'), 'variant' => 'primary', 'href' => route('admin.announcements.create')]) ?>

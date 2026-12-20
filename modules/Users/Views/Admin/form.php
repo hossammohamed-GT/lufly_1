@@ -1,11 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var \Modules\Users\Models\User|null $user */
-/** @var array<int, \Modules\Permissions\Models\Role> $roles */
-$action = $user === null ? route('admin.users.store') : route('admin.users.update', ['id' => $user->id]);
-$userRoles = $user !== null ? $user->roleNames() : [];
-?>
+<?php $view->layout('layouts.admin'); $action = $user === null ? route('admin.users.store') : route('admin.users.update', ['id' => $user->id]); $userRoles = $user !== null ? $user->roleNames() : []; ?>
 <form method="post" action="<?= e($action) ?>" class="stack admin-form">
     <?= csrf_field() ?>
     <div class="grid grid-2">

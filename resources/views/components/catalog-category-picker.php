@@ -1,72 +1,4 @@
-<?php
-/**
- * Progressive category drill-down for the catalog search bar.
- * Real links remain usable without JavaScript; the controller only enhances
- * the nested navigation and no-reload product filtering.
- *
- * @var array<int, array<string, mixed>> $categories
- */
-$tree = is_array($categories ?? null) ? array_values($categories) : [];
-if ($tree === []) {
-    return;
-}
-
-$counts = is_array($categoryCounts ?? null) ? $categoryCounts : [];
-if ($counts !== []) {
-    $prunePickerTree = static function (array $items) use (&$prunePickerTree, $counts): array {
-        $filtered = [];
-        foreach ($items as $item) {
-            $slug = trim((string) ($item['slug'] ?? ''));
-            if ($slug === '' || (int) ($counts[$slug] ?? 0) <= 0) {
-                continue;
-            }
-            $item['children'] = is_array($item['children'] ?? null) ? $prunePickerTree($item['children']) : [];
-            $filtered[] = $item;
-        }
-        return $filtered;
-    };
-    $tree = $prunePickerTree($tree);
-    if ($tree === []) {
-        return;
-    }
-}
-$activeSlug = trim((string) ($activeCategory ?? ''));
-$urlBuilder = $buildUrl ?? null;
-$nodes = [];
-$walk = static function (array $items, string $parent = '', int $depth = 0, array $ancestors = []) use (&$walk, &$nodes): void {
-    foreach ($items as $item) {
-        $slug = trim((string) ($item['slug'] ?? ''));
-        if ($slug === '') {
-            continue;
-        }
-        $name = trim((string) ($item['name'] ?? '')) ?: $slug;
-        $lineage = [...$ancestors, $name];
-        $nodes[$slug] = [
-            'slug' => $slug,
-            'name' => $name,
-            'image' => trim((string) ($item['image'] ?? '')),
-            'children' => is_array($item['children'] ?? null) ? array_values($item['children']) : [],
-            'parent' => $parent,
-            'depth' => $depth,
-            'path' => implode(' › ', $lineage),
-        ];
-        $walk($nodes[$slug]['children'], $slug, $depth + 1, $lineage);
-    }
-};
-$walk($tree);
-
-$selected = isset($nodes[$activeSlug]) ? $nodes[$activeSlug] : null;
-$currentName = $selected['name'] ?? trans('common.all_categories');
-$currentPath = $selected['path'] ?? $currentName;
-$currentImage = $selected['image'] ?? '';
-$categoryUrl = static function (string $slug) use ($urlBuilder): string {
-    if (is_callable($urlBuilder)) {
-        return (string) $urlBuilder(['category' => $slug !== '' ? $slug : null, 'page' => null]);
-    }
-    return route('products.index', $slug !== '' ? ['category' => $slug] : []);
-};
-$imageUrl = static fn (string $path): string => $path !== '' ? asset(ltrim($path, '/')) : '';
-?>
+<?php $tree = is_array($categories ?? null) ? array_values($categories) : []; if ($tree === []) { return; } $counts = is_array($categoryCounts ?? null) ? $categoryCounts : []; if ($counts !== []) { $prunePickerTree = static function (array $items) use (&$prunePickerTree, $counts): array { $filtered = []; foreach ($items as $item) { $slug = trim((string) ($item['slug'] ?? '')); if ($slug === '' || (int) ($counts[$slug] ?? 0) <= 0) { continue; } $item['children'] = is_array($item['children'] ?? null) ? $prunePickerTree($item['children']) : []; $filtered[] = $item; } return $filtered; }; $tree = $prunePickerTree($tree); if ($tree === []) { return; } } $activeSlug = trim((string) ($activeCategory ?? '')); $urlBuilder = $buildUrl ?? null; $nodes = []; $walk = static function (array $items, string $parent = '', int $depth = 0, array $ancestors = []) use (&$walk, &$nodes): void { foreach ($items as $item) { $slug = trim((string) ($item['slug'] ?? '')); if ($slug === '') { continue; } $name = trim((string) ($item['name'] ?? '')) ?: $slug; $lineage = [...$ancestors, $name]; $nodes[$slug] = [ 'slug' => $slug, 'name' => $name, 'image' => trim((string) ($item['image'] ?? '')), 'children' => is_array($item['children'] ?? null) ? array_values($item['children']) : [], 'parent' => $parent, 'depth' => $depth, 'path' => implode(' › ', $lineage), ]; $walk($nodes[$slug]['children'], $slug, $depth + 1, $lineage); } }; $walk($tree); $selected = isset($nodes[$activeSlug]) ? $nodes[$activeSlug] : null; $currentName = $selected['name'] ?? trans('common.all_categories'); $currentPath = $selected['path'] ?? $currentName; $currentImage = $selected['image'] ?? ''; $categoryUrl = static function (string $slug) use ($urlBuilder): string { if (is_callable($urlBuilder)) { return (string) $urlBuilder(['category' => $slug !== '' ? $slug : null, 'page' => null]); } return route('products.index', $slug !== '' ? ['category' => $slug] : []); }; $imageUrl = static fn (string $path): string => $path !== '' ? asset(ltrim($path, '/')) : ''; ?>
 <details class="catalog-category-picker" data-catalog-category-picker data-category-all-name="<?= e(trans('common.all_categories')) ?>">
     <summary class="catalog-category-summary" data-catalog-category-summary title="<?= e($currentPath) ?>">
         <span class="catalog-category-current-thumb" aria-hidden="true">
@@ -116,11 +48,7 @@ $imageUrl = static fn (string $path): string => $path !== '' ? asset(ltrim($path
         <?php foreach ($nodes as $node): ?>
             <?php if ($node['children'] === []) { continue; } ?>
             <?php
-            $parentView = $node['parent'] !== '' ? $node['parent'] : 'roots';
-            $parentName = $node['parent'] !== '' && isset($nodes[$node['parent']])
-                ? $nodes[$node['parent']]['name']
-                : trans('common.all_categories');
-            ?>
+ $parentView = $node['parent'] !== '' ? $node['parent'] : 'roots'; $parentName = $node['parent'] !== '' && isset($nodes[$node['parent']]) ? $nodes[$node['parent']]['name'] : trans('common.all_categories'); ?>
             <div class="catalog-category-view" data-category-view="<?= e($node['slug']) ?>" data-parent-view="<?= e($parentView) ?>"
                  data-category-view-label="<?= e(trans('products.catalog_category_browse', ['category' => $node['name']])) ?>" hidden>
                 <div class="catalog-category-branch-head">

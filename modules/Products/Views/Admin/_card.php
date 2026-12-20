@@ -1,43 +1,5 @@
 <?php
-use Modules\Products\Services\ProductFeatureIconCatalog;
-use Modules\Products\Services\ProductService;
-use Modules\Products\Services\ProductVisibility;
-
-/** @var \Modules\Products\Models\Product $product */
-/** @var array<int, array<string, mixed>> $payloads */
-/** @var array<int, array<string, mixed>> $cards */
-/** @var array<int, array{photo: bool, drawing: bool, ready: bool}> $mediaState */
-/** @var array<int, array<int, array{id: int, preset_id: int, icon: string, label: string, value: string, value_raw: string}>> $chips */
-/** @var array<int, array{id: int, value: string}> $finishSpecs */
-/** @var array<int, array{attachment_id: int, path: string, section: string}|null> $covers */
-/** @var array<int, array<int, array{attachment_id: int, path: string}>> $galleries */
-/** @var array<int, array<int, array{id: int, model_code: string, name: string, finish_key: string, finish_label: string}>> $members */
-/** @var array<int, string[]> $reasons */
-/** @var array<int, string> $categoryPaths */
-/** @var string $mode */
-/** @var string $locale */
-
-$pid = (int) $product->id;
-$payload = $payloads[$pid] ?? [];
-$card = $cards[$pid] ?? [];
-$media = $mediaState[$pid] ?? ['photo' => false, 'drawing' => false, 'ready' => false];
-$cover = $covers[$pid] ?? null;
-$gallery = $galleries[$pid] ?? [];
-$isFeatured = !empty($payload['is_featured']);
-$isNew = !empty($payload['is_new']);
-$status = (string) ($payload['status'] ?? $product->status);
-$isPublic = in_array($status, ProductVisibility::PUBLIC_STATUSES, true) && $media['ready'];
-$image = trim((string) ($payload['image'] ?? ''));
-$productChips = $chips[$pid] ?? [];
-$finishSpec = $finishSpecs[$pid] ?? null;
-$categoryId = (int) ($payload['category_id'] ?? 0);
-$categoryLabel = $categoryId > 0 ? ($categoryPaths[$categoryId] ?? ('#' . $categoryId)) : '';
-$familyMembers = $members[$pid] ?? [];
-$productReasons = $reasons[$pid] ?? [];
-$price = (float) ($payload['price'] ?? 0);
-$stock = (string) ($payload['stock_status'] ?? 'in_stock');
-$fmtPrice = static fn (float $value): string => rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
-?>
+use Modules\Products\Services\ProductFeatureIconCatalog; use Modules\Products\Services\ProductService; use Modules\Products\Services\ProductVisibility; $pid = (int) $product->id; $payload = $payloads[$pid] ?? []; $card = $cards[$pid] ?? []; $media = $mediaState[$pid] ?? ['photo' => false, 'drawing' => false, 'ready' => false]; $cover = $covers[$pid] ?? null; $gallery = $galleries[$pid] ?? []; $isFeatured = !empty($payload['is_featured']); $isNew = !empty($payload['is_new']); $status = (string) ($payload['status'] ?? $product->status); $isPublic = in_array($status, ProductVisibility::PUBLIC_STATUSES, true) && $media['ready']; $image = trim((string) ($payload['image'] ?? '')); $productChips = $chips[$pid] ?? []; $finishSpec = $finishSpecs[$pid] ?? null; $categoryId = (int) ($payload['category_id'] ?? 0); $categoryLabel = $categoryId > 0 ? ($categoryPaths[$categoryId] ?? ('#' . $categoryId)) : ''; $familyMembers = $members[$pid] ?? []; $productReasons = $reasons[$pid] ?? []; $price = (float) ($payload['price'] ?? 0); $stock = (string) ($payload['stock_status'] ?? 'in_stock'); $fmtPrice = static fn (float $value): string => rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.'); ?>
 <article class="adm-card<?= $isFeatured ? ' is-featured' : '' ?>"
          data-product-card="<?= $pid ?>"
          data-id="<?= $pid ?>"
@@ -51,13 +13,7 @@ $fmtPrice = static fn (float $value): string => rtrim(rtrim(number_format($value
         <div class="adm-card-media">
             <?php if (count($gallery) >= 2): ?>
                 <?php
-                $slides = array_map(static fn (array $g): array => [
-                    'attachment_id' => (int) $g['attachment_id'],
-                    'path' => (string) $g['path'],
-                    'section' => (string) ($g['section'] ?? 'photos'),
-                    'src' => asset((string) $g['path']),
-                ], $gallery);
-                ?>
+ $slides = array_map(static fn (array $g): array => [ 'attachment_id' => (int) $g['attachment_id'], 'path' => (string) $g['path'], 'section' => (string) ($g['section'] ?? 'photos'), 'src' => asset((string) $g['path']), ], $gallery); ?>
                 <div class="adm-carousel" data-carousel data-gallery="<?= e((string) json_encode($slides)) ?>">
                     <button type="button" class="adm-cover" data-lightbox="product" data-carousel-stage
                             data-attachment-id="<?= (int) $slides[0]['attachment_id'] ?>"
@@ -71,7 +27,7 @@ $fmtPrice = static fn (float $value): string => rtrim(rtrim(number_format($value
                     <button type="button" class="adm-carousel-arrow is-prev" data-carousel-prev aria-label="<?= e(trans('products.carousel_prev')) ?>">‹</button>
                     <button type="button" class="adm-carousel-arrow is-next" data-carousel-next aria-label="<?= e(trans('products.carousel_next')) ?>">›</button>
                     <span class="adm-carousel-count" data-carousel-count>1 / <?= count($slides) ?></span>
-                    <?php /* One hidden lightbox trigger per slide: the lightbox prev/next walks these, so the enlarged view always has arrows. */ ?>
+                    <?php  ?>
                     <?php foreach ($slides as $slide): ?>
                         <button type="button" class="adm-carousel-slide" data-carousel-trigger data-lightbox="product" hidden
                                 data-attachment-id="<?= (int) $slide['attachment_id'] ?>"
@@ -125,9 +81,7 @@ $fmtPrice = static fn (float $value): string => rtrim(rtrim(number_format($value
                     <span class="adm-family-dots">
                         <?php foreach ($familyMembers as $member): ?>
                             <?php
-                            $memberUrl = route('admin.products.card', ['id' => (int) $member['id']]);
-                            $memberTitle = trim((string) $member['finish_label'] . ' · ' . (string) $member['model_code'], ' ·');
-                            ?>
+ $memberUrl = route('admin.products.card', ['id' => (int) $member['id']]); $memberTitle = trim((string) $member['finish_label'] . ' · ' . (string) $member['model_code'], ' ·'); ?>
                             <button type="button" class="adm-family-dot adm-swatch adm-swatch--<?= e($member['finish_key']) ?><?= (int) $member['id'] === $pid ? ' is-active' : '' ?>"
                                     data-member-card="<?= e($memberUrl) ?>" title="<?= e($memberTitle) ?>"
                                     aria-pressed="<?= (int) $member['id'] === $pid ? 'true' : 'false' ?>"></button>

@@ -1,9 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<int, \Modules\Permissions\Models\Role> $roles */
-/** @var array<int, \Modules\Permissions\Models\Permission> $permissions */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <div class="grid grid-3">
     <?php foreach ($roles as $role): $granted = $role->permissionKeys(); ?>
         <div class="card">

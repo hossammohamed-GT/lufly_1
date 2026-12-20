@@ -1,9 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<int, array<string, mixed>> $collections */
-/** @var string $locale */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <div data-generic-page data-quick-url="<?= e(route('admin.collections.quick')) ?>">
     <div class="admin-toolbar adm-filters">
         <span class="adm-quick-add">

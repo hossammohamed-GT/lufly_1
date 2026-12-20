@@ -1,8 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<int, \Modules\Languages\Models\Language> $languages */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <table class="table">
     <thead>
         <tr>

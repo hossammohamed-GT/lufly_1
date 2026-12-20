@@ -1,8 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<string, mixed> $settings */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <form method="post" action="<?= e(route('admin.settings.update')) ?>" class="stack admin-form">
     <?= csrf_field() ?>
     <?= $view->component('input', ['name' => 'company_name', 'label' => 'Company name', 'value' => $settings['company_name'] ?? '', 'required' => true]) ?>

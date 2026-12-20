@@ -1,26 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->pushDeferredStyle('frontend/css/product-card.css');
-$view->pushDeferredStyle('frontend/home/masterpieces/masterpieces.css');
-$view->pushScript('frontend/js/product-card-variants.js');
-$view->pushScript('frontend/products/catalog/catalog.js');
-$view->pushDeferredStyle('frontend/components/skeleton/skeleton.css');
-$view->pushScript('frontend/components/skeleton/skeleton.js');
-if (feature('favorites', true)) {
-    $view->pushDeferredStyle('frontend/favorites/favorites.css');
-    $view->pushScript('frontend/favorites/favorites.js');
-}
-if (feature('box', true)) {
-    $view->pushDeferredStyle('frontend/box/box.css');
-    $view->pushScript('frontend/box/box.js');
-}
-/** @var array $featuredProducts */
-/** @var array<int, int|string> $savedIds */
-/** @var array<int, int|string> $boxIds */
-$featured = is_array($featuredProducts ?? null) ? $featuredProducts : [];
-$savedMap = is_array($savedIds ?? null) ? $savedIds : [];
-$boxMap = is_array($boxIds ?? null) ? $boxIds : [];
-?>
+<?php $view->pushDeferredStyle('frontend/css/product-card.css'); $view->pushDeferredStyle('frontend/home/masterpieces/masterpieces.css'); $view->pushScript('frontend/js/product-card-variants.js'); $view->pushScript('frontend/products/catalog/catalog.js'); $view->pushDeferredStyle('frontend/components/skeleton/skeleton.css'); $view->pushScript('frontend/components/skeleton/skeleton.js'); if (feature('favorites', true)) { $view->pushDeferredStyle('frontend/favorites/favorites.css'); $view->pushScript('frontend/favorites/favorites.js'); } if (feature('box', true)) { $view->pushDeferredStyle('frontend/box/box.css'); $view->pushScript('frontend/box/box.js'); } $featured = is_array($featuredProducts ?? null) ? $featuredProducts : []; $savedMap = is_array($savedIds ?? null) ? $savedIds : []; $boxMap = is_array($boxIds ?? null) ? $boxIds : []; ?>
 <section class="masterpieces-section scroll-section" id="featured">
     <div class="container">
         <div class="row-end masterpieces-head scroll-reveal">
@@ -34,8 +12,7 @@ $boxMap = is_array($boxIds ?? null) ? $boxIds : [];
             </a>
         </div>
 
-        <!-- database driven: a glass skeleton holds the shape while the
-             product imagery decodes, so this block never blocks first paint -->
+        
         <div data-sk-host>
             <div class="sk-grid" data-sk-skeleton aria-hidden="true">
                 <?php for ($i = 0; $i < 4; $i++): ?>
@@ -56,14 +33,7 @@ $boxMap = is_array($boxIds ?? null) ? $boxIds : [];
             <div class="masterpieces-grid catalog-grid" data-sk-real>
                 <?php foreach (array_slice($featured, 0, 4) as $idx => $product): ?>
                     <?php $pid = (int) ($product['id'] ?? 0); ?>
-                    <?= $view->component('product-card', [
-                        'product' => $product,
-                        'slug' => (string) ($product['slug'] ?? ''),
-                        'index' => $idx,
-                        'heading' => 'h3',
-                        'saved' => isset($savedMap[$pid]),
-                        'in_box' => isset($boxMap[$pid]),
-                    ]) ?>
+                    <?= $view->component('product-card', [ 'product' => $product, 'slug' => (string) ($product['slug'] ?? ''), 'index' => $idx, 'heading' => 'h3', 'saved' => isset($savedMap[$pid]), 'in_box' => isset($boxMap[$pid]), ]) ?>
                 <?php endforeach; ?>
             </div>
         </div>

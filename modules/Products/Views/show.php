@@ -1,266 +1,7 @@
-<?php
-/**
- * Product detail page — Editorial Luxury Showroom & Marketplace Experience.
- *
- * - Laptop / Desktop (>= 980px): Left vertical thumbnail rail + warm studio
- *   pedestal stage, Playfair Display editorial typography, #1C8B8B signature
- *   teal actions, full-width visual "Other Available Variants" cards band,
- *   3-column tabbed architectural dossier, and two-tier marketplace discovery.
- * - Mobile (< 980px): Compact thumb-friendly color swatches right inside the
- *   product header (variant cards hidden to keep mobile fast and scannable) +
- *   sticky bottom conversion dock.
- *
- * @var Core\View\View                                                            $view
- * @var array<string, mixed>                                                      $product
- * @var array<string, mixed>|null                                                 $card
- * @var bool|null                                                                 $saved
- * @var bool|null                                                                 $inBox
- * @var array<int, int>|null                                                      $savedIds
- * @var array<int, int>|null                                                      $boxIds
- * @var string|null                                                               $datasheetUrl
- * @var array{position:int,total:int,prev_slug:?string,next_slug:?string}|null    $categoryNeighbors
- * @var array<int, array<string, mixed>>                                          $similarProducts
- * @var array<int, array<string, mixed>>                                          $complementaryProducts
- * @var array<int, array<string, string>>                                         $categoryBreadcrumbs
- * @var string                                                                    $locale
- */
-$view->layout('layouts.frontend');
-$view->pushStyle('frontend/css/product-card.css');
-$view->pushStyle('frontend/products/detail/detail.css');
-$view->pushScript('frontend/products/catalog/catalog.js');
-$view->pushScript('frontend/js/product-card-variants.js');
-$view->pushScript('frontend/products/detail/detail.js');
-if (feature('favorites', true)) {
-    $view->pushStyle('frontend/favorites/favorites.css');
-    $view->pushScript('frontend/favorites/favorites.js');
-}
-if (feature('box', true)) {
-    $view->pushStyle('frontend/box/box.css');
-    $view->pushScript('frontend/box/box.js');
-}
-
-$fallbackImg = '/images/favicon.png';
-/* An image whose file is gone from disk counts as "no image": the element
-   that would show it stays hidden instead of rendering a broken icon. */
-$rawImg = trim((string) ($product['image'] ?? ''));
-$img = $rawImg !== '' && asset_file_exists($rawImg) ? $rawImg : '';
-$situImg = trim((string) ($product['situ_image'] ?? ''));
-if ($situImg !== '' && !asset_file_exists($situImg)) {
-    $situImg = '';
-}
-
-$name = trim((string) ($product['name'] ?? ''));
-if ($name === '') {
-    $name = trans('products.name_pending');
-}
-$product['name'] = $name;
-
-$code = trim((string) ($product['model_code'] ?? $product['sku'] ?? ''));
-$productId = (int) ($product['id'] ?? 0);
-$productSlug = (string) ($product['slug'] ?? ($slug ?? ''));
-$productUrl = route('products.show', ['slug' => $productSlug]);
-$canonicalUrl = url($productUrl);
-
-/* Three independent media groups populated by Product::translate() */
-$gallery = array_values(array_filter(
-    is_array($product['gallery'] ?? null) ? $product['gallery'] : [],
-    static fn ($src): bool => is_string($src) && trim($src) !== '',
-));
-$drawings = array_values(array_filter(
-    is_array($product['drawings'] ?? null) ? $product['drawings'] : [],
-    static fn ($src): bool => is_string($src) && trim($src) !== '',
-));
-$situImages = array_values(array_filter(
-    is_array($product['situ_images'] ?? null) ? $product['situ_images'] : [],
-    static fn ($src): bool => is_string($src) && trim($src) !== '',
-));
-if ($situImages === [] && $situImg !== '') {
-    $situImages = [$situImg];
-}
-/* Drop slides whose file no longer exists on disk (broken-image icons are
-   exactly what this prevents); the favicon placeholder never counts. */
-$existingOnly = static fn (array $srcs): array => array_values(array_filter(
-    $srcs,
-    static fn ($src): bool => is_string($src)
-        && trim($src) !== ''
-        && trim($src) !== $fallbackImg
-        && asset_file_exists(trim($src)),
-));
-$gallery = $existingOnly($gallery);
-$drawings = $existingOnly($drawings);
-$situImages = $existingOnly($situImages);
-if ($gallery === [] && $drawings === [] && $img !== '') {
-    $gallery = [$img];
-}
-
-/* Materials & Certifications tab is only rendered when the product really
-   has certificate/material documents; otherwise it stays hidden. */
-$certificates = array_values(array_filter(
-    is_array($certificates ?? null) ? $certificates : [],
-    static fn ($cert): bool => is_array($cert) && asset_file_exists((string) ($cert['path'] ?? '')),
-));
-
-$slides = [];
-foreach ($gallery as $src) {
-    $slides[] = ['url' => asset($src), 'alt' => $name . ' — ' . trans('products.view_main'), 'group' => 'gallery'];
-}
-foreach ($drawings as $src) {
-    $slides[] = ['url' => asset($src), 'alt' => $name . ' — ' . trans('products.view_drawing'), 'group' => 'drawing'];
-}
-foreach ($situImages as $src) {
-    $slides[] = ['url' => asset($src), 'alt' => $name . ' — ' . trans('products.view_situ'), 'group' => 'situ'];
-}
-
-$categoryName = trim((string) ($product['category_name'] ?? ''));
-$categorySlug = trim((string) ($product['category_slug'] ?? ''));
-$categoryBreadcrumbs = is_array($categoryBreadcrumbs ?? null) ? $categoryBreadcrumbs : [];
-$categoryTrail = [];
-if ($categoryBreadcrumbs !== []) {
-    foreach ($categoryBreadcrumbs as $crumb) {
-        $crumbName = trim((string) ($crumb['name'] ?? ''));
-        $crumbSlug = trim((string) ($crumb['slug'] ?? ''));
-        if ($crumbName !== '' && $crumbSlug !== '') {
-            $categoryTrail[] = [
-                'name' => $crumbName,
-                'slug' => $crumbSlug,
-                'url' => route('products.index', ['category' => $crumbSlug]),
-            ];
-        }
-    }
-} elseif ($categoryName !== '' && $categorySlug !== '') {
-    $categoryTrail[] = [
-        'name' => $categoryName,
-        'slug' => $categorySlug,
-        'url' => route('products.index', ['category' => $categorySlug]),
-    ];
-}
-$leafCrumb = $categoryTrail !== [] ? $categoryTrail[count($categoryTrail) - 1] : null;
-$leafCategoryName = (string) ($leafCrumb['name'] ?? $categoryName);
-$leafCategoryUrl = (string) ($leafCrumb['url'] ?? ($categorySlug !== ''
-    ? route('products.index', ['category' => $categorySlug])
-    : route('products.index')));
-
-$dimensions = is_array($product['dimensions'] ?? null) ? $product['dimensions'] : null;
-$dims = [
-    'w' => isset($dimensions['width_mm']) ? (float) $dimensions['width_mm'] : 0.0,
-    'h' => isset($dimensions['height_mm']) ? (float) $dimensions['height_mm'] : 0.0,
-    'd' => isset($dimensions['depth_mm']) ? (float) $dimensions['depth_mm'] : 0.0,
-];
-$hasDims = $dims['w'] > 0 && $dims['h'] > 0;
-$fmt = static fn (float $v): string => rtrim(rtrim(number_format($v, 0, '.', ''), '0'), '.');
-
-$card = is_array($card ?? null) ? $card : \Modules\Products\Services\ProductCardPresenter::make($product, $locale ?? null);
-$dimensionSummary = trim((string) ($card['dimension'] ?? ''));
-if ($dimensionSummary === '' && $hasDims) {
-    $dimensionSummary = $fmt($dims['w']) . ' × ' . $fmt($dims['h'])
-        . ($dims['d'] > 0 ? ' × ' . $fmt($dims['d']) : '') . ' mm';
-}
-
-/* Share minimal context with the floating AI Bathroom Planner chat */
-if (feature('planner', true) && (bool) config('planner.enabled', true)) {
-    $plannerText = trim((string) preg_replace(
-        '/\s+/u',
-        ' ',
-        strip_tags((string) ($product['short_description'] ?? $product['description'] ?? '')),
-    ));
-    if ($dimensionSummary !== '') {
-        $plannerText .= ($plannerText !== '' ? ' · ' : '') . $dimensionSummary;
-    }
-    if ($code !== '') {
-        $plannerText .= ($plannerText !== '' ? ' · ' : '') . 'Code ' . $code;
-    }
-    $view->share(['plannerContext' => [
-        'id' => $productId,
-        'name' => $name,
-        'text' => mb_substr($plannerText, 0, 600),
-        'category' => $categorySlug,
-        'url' => $productUrl,
-    ]]);
-}
-
-$description = trim((string) ($product['description'] ?? $product['short_description'] ?? ''));
-$cleanDescription = trim((string) preg_replace(
-    '/\s*(?:Verified drawing dimensions|Doğrulanmış çizim ölçüleri|Ověřené rozměry z výkresu)\s*:\s*[^.]+\.?/iu',
-    '',
-    $description,
-));
-if ($cleanDescription === '') {
-    $cleanDescription = $description;
-}
-
-$presentedFeatures = is_array($product['presented_features'] ?? null)
-    ? array_slice($product['presented_features'], 0, 6)
-    : array_slice((array) ($card['specs'] ?? []), 0, 6);
-$cardFeatureBadges = array_slice((array) ($card['features'] ?? []), 0, 6);
-
-$specs = array_values(array_filter(
-    (array) ($product['specs'] ?? []),
-    static fn ($row): bool => is_array($row)
-        && trim((string) ($row['spec_key'] ?? '')) !== ''
-        && trim((string) ($row['spec_value'] ?? '')) !== '',
-));
-
-$price = $product['price'] ?? null;
-$hasPrice = $price !== null && (float) $price > 0;
-$priceFormatted = $hasPrice
-    ? (string) ($card['price_label'] ?? ('€' . number_format((float) $price, 2)))
-    : trans('products.pdp_price_on_request');
-
-$quoteParams = array_filter([
-    'product' => $productSlug !== '' ? $productSlug : null,
-    'sku' => $code !== '' ? $code : null,
-]);
-$quoteHref = route('contact') . ($quoteParams !== [] ? '?' . http_build_query($quoteParams) : '');
-
-$isFeatured = !empty($product['is_featured']);
-$isSaved = isset($saved)
-    ? (bool) $saved
-    : (feature('favorites', true)
-        && class_exists(\Modules\Favorites\Services\FavoriteService::class)
-        && app(\Modules\Favorites\Services\FavoriteService::class)->has($productId));
-$inBox = isset($inBox)
-    ? (bool) $inBox
-    : (feature('box', true)
-        && class_exists(\Modules\Box\Services\BoxService::class)
-        && app(\Modules\Box\Services\BoxService::class)->has($productId));
-$boxIds = is_array($boxIds ?? null) ? $boxIds : [];
-
-/* Color family & current piece finishes */
-$colorVariants = is_array($product['color_variants'] ?? null) ? array_values($product['color_variants']) : [];
-$hasMultipleVariants = count($colorVariants) > 1;
-$currentFinishes = is_array($card['finishes'] ?? null) ? $card['finishes'] : [];
-$currentFinishLabels = [];
-foreach ($currentFinishes as $cf) {
-    $lbl = trim((string) ($cf['label'] ?? ''));
-    if ($lbl !== '' && !in_array($lbl, $currentFinishLabels, true)) {
-        $currentFinishLabels[] = $lbl;
-    }
-}
-$currentFinishText = implode(' / ', $currentFinishLabels);
-$renderToneDots = static function (array $finishes): string {
-    $html = '';
-    foreach (array_slice($finishes, 0, 4) as $f) {
-        $k = preg_replace('/[^a-z-]/', '', strtolower((string) ($f['key'] ?? 'chrome'))) ?: 'chrome';
-        $html .= '<i class="pcard-tone pcard-swatch--' . e($k) . '" aria-hidden="true"></i>';
-    }
-    return $html;
-};
-
-$seatCovers = array_values(array_filter(
-    (array) ($product['seat_covers'] ?? []),
-    static fn ($seat): bool => is_array($seat) && (int) ($seat['id'] ?? 0) > 0,
-));
-$primaryDrawingUrl = $drawings !== [] ? asset((string) $drawings[0]) : null;
-$datasheetUrl = isset($datasheetUrl) && is_string($datasheetUrl) && trim($datasheetUrl) !== ''
-    ? trim($datasheetUrl)
-    : null;
-$categoryNeighbors = is_array($categoryNeighbors ?? null) ? $categoryNeighbors : null;
-$similarProducts = is_array($similarProducts ?? null) ? $similarProducts : [];
-$complementaryProducts = is_array($complementaryProducts ?? null) ? $complementaryProducts : [];
-?>
+<?php $view->layout('layouts.frontend'); $view->pushStyle('frontend/css/product-card.css'); $view->pushStyle('frontend/products/detail/detail.css'); $view->pushScript('frontend/products/catalog/catalog.js'); $view->pushScript('frontend/js/product-card-variants.js'); $view->pushScript('frontend/products/detail/detail.js'); if (feature('favorites', true)) { $view->pushStyle('frontend/favorites/favorites.css'); $view->pushScript('frontend/favorites/favorites.js'); } if (feature('box', true)) { $view->pushStyle('frontend/box/box.css'); $view->pushScript('frontend/box/box.js'); } $fallbackImg = '/images/favicon.png'; $rawImg = trim((string) ($product['image'] ?? '')); $img = $rawImg !== '' && asset_file_exists($rawImg) ? $rawImg : ''; $situImg = trim((string) ($product['situ_image'] ?? '')); if ($situImg !== '' && !asset_file_exists($situImg)) { $situImg = ''; } $name = trim((string) ($product['name'] ?? '')); if ($name === '') { $name = trans('products.name_pending'); } $product['name'] = $name; $code = trim((string) ($product['model_code'] ?? $product['sku'] ?? '')); $productId = (int) ($product['id'] ?? 0); $productSlug = (string) ($product['slug'] ?? ($slug ?? '')); $productUrl = route('products.show', ['slug' => $productSlug]); $canonicalUrl = url($productUrl); $gallery = array_values(array_filter( is_array($product['gallery'] ?? null) ? $product['gallery'] : [], static fn ($src): bool => is_string($src) && trim($src) !== '', )); $drawings = array_values(array_filter( is_array($product['drawings'] ?? null) ? $product['drawings'] : [], static fn ($src): bool => is_string($src) && trim($src) !== '', )); $situImages = array_values(array_filter( is_array($product['situ_images'] ?? null) ? $product['situ_images'] : [], static fn ($src): bool => is_string($src) && trim($src) !== '', )); if ($situImages === [] && $situImg !== '') { $situImages = [$situImg]; } $existingOnly = static fn (array $srcs): array => array_values(array_filter( $srcs, static fn ($src): bool => is_string($src) && trim($src) !== '' && trim($src) !== $fallbackImg && asset_file_exists(trim($src)), )); $gallery = $existingOnly($gallery); $drawings = $existingOnly($drawings); $situImages = $existingOnly($situImages); if ($gallery === [] && $drawings === [] && $img !== '') { $gallery = [$img]; } $certificates = array_values(array_filter( is_array($certificates ?? null) ? $certificates : [], static fn ($cert): bool => is_array($cert) && asset_file_exists((string) ($cert['path'] ?? '')), )); $slides = []; foreach ($gallery as $src) { $slides[] = ['url' => asset($src), 'alt' => $name . ' — ' . trans('products.view_main'), 'group' => 'gallery']; } foreach ($drawings as $src) { $slides[] = ['url' => asset($src), 'alt' => $name . ' — ' . trans('products.view_drawing'), 'group' => 'drawing']; } foreach ($situImages as $src) { $slides[] = ['url' => asset($src), 'alt' => $name . ' — ' . trans('products.view_situ'), 'group' => 'situ']; } $categoryName = trim((string) ($product['category_name'] ?? '')); $categorySlug = trim((string) ($product['category_slug'] ?? '')); $categoryBreadcrumbs = is_array($categoryBreadcrumbs ?? null) ? $categoryBreadcrumbs : []; $categoryTrail = []; if ($categoryBreadcrumbs !== []) { foreach ($categoryBreadcrumbs as $crumb) { $crumbName = trim((string) ($crumb['name'] ?? '')); $crumbSlug = trim((string) ($crumb['slug'] ?? '')); if ($crumbName !== '' && $crumbSlug !== '') { $categoryTrail[] = [ 'name' => $crumbName, 'slug' => $crumbSlug, 'url' => route('products.index', ['category' => $crumbSlug]), ]; } } } elseif ($categoryName !== '' && $categorySlug !== '') { $categoryTrail[] = [ 'name' => $categoryName, 'slug' => $categorySlug, 'url' => route('products.index', ['category' => $categorySlug]), ]; } $leafCrumb = $categoryTrail !== [] ? $categoryTrail[count($categoryTrail) - 1] : null; $leafCategoryName = (string) ($leafCrumb['name'] ?? $categoryName); $leafCategoryUrl = (string) ($leafCrumb['url'] ?? ($categorySlug !== '' ? route('products.index', ['category' => $categorySlug]) : route('products.index'))); $dimensions = is_array($product['dimensions'] ?? null) ? $product['dimensions'] : null; $dims = [ 'w' => isset($dimensions['width_mm']) ? (float) $dimensions['width_mm'] : 0.0, 'h' => isset($dimensions['height_mm']) ? (float) $dimensions['height_mm'] : 0.0, 'd' => isset($dimensions['depth_mm']) ? (float) $dimensions['depth_mm'] : 0.0, ]; $hasDims = $dims['w'] > 0 && $dims['h'] > 0; $fmt = static fn (float $v): string => rtrim(rtrim(number_format($v, 0, '.', ''), '0'), '.'); $card = is_array($card ?? null) ? $card : \Modules\Products\Services\ProductCardPresenter::make($product, $locale ?? null); $dimensionSummary = trim((string) ($card['dimension'] ?? '')); if ($dimensionSummary === '' && $hasDims) { $dimensionSummary = $fmt($dims['w']) . ' × ' . $fmt($dims['h']) . ($dims['d'] > 0 ? ' × ' . $fmt($dims['d']) : '') . ' mm'; } if (feature('planner', true) && (bool) config('planner.enabled', true)) { $plannerText = trim((string) preg_replace( '/\s+/u', ' ', strip_tags((string) ($product['short_description'] ?? $product['description'] ?? '')), )); if ($dimensionSummary !== '') { $plannerText .= ($plannerText !== '' ? ' · ' : '') . $dimensionSummary; } if ($code !== '') { $plannerText .= ($plannerText !== '' ? ' · ' : '') . 'Code ' . $code; } $view->share(['plannerContext' => [ 'id' => $productId, 'name' => $name, 'text' => mb_substr($plannerText, 0, 600), 'category' => $categorySlug, 'url' => $productUrl, ]]); } $description = trim((string) ($product['description'] ?? $product['short_description'] ?? '')); $cleanDescription = trim((string) preg_replace( '/\s*(?:Verified drawing dimensions|Doğrulanmış çizim ölçüleri|Ověřené rozměry z výkresu)\s*:\s*[^.]+\.?/iu', '', $description, )); if ($cleanDescription === '') { $cleanDescription = $description; } $presentedFeatures = is_array($product['presented_features'] ?? null) ? array_slice($product['presented_features'], 0, 6) : array_slice((array) ($card['specs'] ?? []), 0, 6); $cardFeatureBadges = array_slice((array) ($card['features'] ?? []), 0, 6); $specs = array_values(array_filter( (array) ($product['specs'] ?? []), static fn ($row): bool => is_array($row) && trim((string) ($row['spec_key'] ?? '')) !== '' && trim((string) ($row['spec_value'] ?? '')) !== '', )); $price = $product['price'] ?? null; $hasPrice = $price !== null && (float) $price > 0; $priceFormatted = $hasPrice ? (string) ($card['price_label'] ?? ('€' . number_format((float) $price, 2))) : trans('products.pdp_price_on_request'); $quoteParams = array_filter([ 'product' => $productSlug !== '' ? $productSlug : null, 'sku' => $code !== '' ? $code : null, ]); $quoteHref = route('contact') . ($quoteParams !== [] ? '?' . http_build_query($quoteParams) : ''); $isFeatured = !empty($product['is_featured']); $isSaved = isset($saved) ? (bool) $saved : (feature('favorites', true) && class_exists(\Modules\Favorites\Services\FavoriteService::class) && app(\Modules\Favorites\Services\FavoriteService::class)->has($productId)); $inBox = isset($inBox) ? (bool) $inBox : (feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class) && app(\Modules\Box\Services\BoxService::class)->has($productId)); $boxIds = is_array($boxIds ?? null) ? $boxIds : []; $colorVariants = is_array($product['color_variants'] ?? null) ? array_values($product['color_variants']) : []; $hasMultipleVariants = count($colorVariants) > 1; $currentFinishes = is_array($card['finishes'] ?? null) ? $card['finishes'] : []; $currentFinishLabels = []; foreach ($currentFinishes as $cf) { $lbl = trim((string) ($cf['label'] ?? '')); if ($lbl !== '' && !in_array($lbl, $currentFinishLabels, true)) { $currentFinishLabels[] = $lbl; } } $currentFinishText = implode(' / ', $currentFinishLabels); $renderToneDots = static function (array $finishes): string { $html = ''; foreach (array_slice($finishes, 0, 4) as $f) { $k = preg_replace('/[^a-z-]/', '', strtolower((string) ($f['key'] ?? 'chrome'))) ?: 'chrome'; $html .= '<i class="pcard-tone pcard-swatch--' . e($k) . '" aria-hidden="true"></i>'; } return $html; }; $seatCovers = array_values(array_filter( (array) ($product['seat_covers'] ?? []), static fn ($seat): bool => is_array($seat) && (int) ($seat['id'] ?? 0) > 0, )); $primaryDrawingUrl = $drawings !== [] ? asset((string) $drawings[0]) : null; $datasheetUrl = isset($datasheetUrl) && is_string($datasheetUrl) && trim($datasheetUrl) !== '' ? trim($datasheetUrl) : null; $categoryNeighbors = is_array($categoryNeighbors ?? null) ? $categoryNeighbors : null; $similarProducts = is_array($similarProducts ?? null) ? $similarProducts : []; $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementaryProducts : []; ?>
 <main class="pdp" id="main" data-pdp-root data-pdp-product-id="<?= $productId ?>">
     <div class="pdp-inner">
-        <!-- Top Editorial Breadcrumb & Category Lookbook Stepper -->
+        
         <div class="pdp-topbar">
             <nav class="pdp-crumbs" aria-label="<?= e(trans('products.breadcrumb_label')) ?>">
                 <a class="pdp-crumb-home" href="<?= e(route('home')) ?>">
@@ -316,10 +57,10 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
             </div>
         </div>
 
-        <!-- Two-Column Architectural Showroom Hero -->
+        
         <div class="pdp-grid">
             <?php if ($slides !== []): ?>
-            <!-- Left Column: Vertical Thumbnail Rail + Warm Architectural Gallery Stage -->
+            
             <section class="pdp-stage<?= $isFeatured ? ' is-featured' : '' ?><?= count($slides) > 1 ? ' has-rail' : '' ?>"
                      data-pdp-stage
                      aria-label="<?= e($name) ?>">
@@ -378,12 +119,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                         </div>
 
                         <?php
-                        $groupsPresent = array_values(array_filter([
-                            count($gallery) > 0 ? ['key' => 'gallery', 'label' => trans('products.view_main'), 'count' => count($gallery)] : null,
-                            count($drawings) > 0 ? ['key' => 'drawing', 'label' => trans('products.view_drawing'), 'count' => count($drawings)] : null,
-                            count($situImages) > 0 ? ['key' => 'situ', 'label' => trans('products.view_situ'), 'count' => count($situImages)] : null,
-                        ]));
-                        ?>
+ $groupsPresent = array_values(array_filter([ count($gallery) > 0 ? ['key' => 'gallery', 'label' => trans('products.view_main'), 'count' => count($gallery)] : null, count($drawings) > 0 ? ['key' => 'drawing', 'label' => trans('products.view_drawing'), 'count' => count($drawings)] : null, count($situImages) > 0 ? ['key' => 'situ', 'label' => trans('products.view_situ'), 'count' => count($situImages)] : null, ])); ?>
                         <div class="pdp-stage-meta">
                             <?php if (count($groupsPresent) > 1): ?>
                                 <div class="pdp-views" role="tablist" data-pdp-views aria-label="<?= e(trans('products.pdp_media_views')) ?>">
@@ -421,7 +157,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
             </section>
             <?php endif; ?>
 
-            <!-- Right Column: Editorial Showroom Info & Action Panel -->
+            
             <aside class="pdp-info">
                 <div class="pdp-header-top">
                     <div class="pdp-eyebrow-wrap">
@@ -449,12 +185,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                     </div>
 
                     <div class="pdp-fav-corner">
-                        <?= $view->component('favorite-button', [
-                            'product_id' => $productId,
-                            'name' => $name,
-                            'variant' => 'card',
-                            'on' => $isSaved,
-                        ]) ?>
+                        <?= $view->component('favorite-button', [ 'product_id' => $productId, 'name' => $name, 'variant' => 'card', 'on' => $isSaved, ]) ?>
                     </div>
                 </div>
 
@@ -493,16 +224,12 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                     <p class="pdp-lead"><?= nl2br(e($cleanDescription)) ?></p>
                 <?php endif; ?>
 
-                <!-- Mobile (< 980px): Compact thumb-friendly color circles;
-                     Laptop (>= 980px): Hidden when full variant cards band renders below -->
+                
                 <div class="pdp-colors-mobile<?= $hasMultipleVariants ? ' has-variant-cards' : '' ?>">
-                    <?= $view->component('product-color-variants', [
-                        'item' => $product,
-                        'card' => $card,
-                    ]) ?>
+                    <?= $view->component('product-color-variants', [ 'item' => $product, 'card' => $card, ]) ?>
                 </div>
 
-                <!-- 4–6 Architectural Key Spec Tiles -->
+                
                 <?php if ($presentedFeatures !== [] || $cardFeatureBadges !== []): ?>
                     <?php if ($presentedFeatures !== []): ?>
                         <ul class="pdp-highlights" aria-label="<?= e(trans('products.pdp_highlights_title')) ?>">
@@ -534,7 +261,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <!-- Signature Teal Action Row + Disabled Cart Square -->
+                
                 <div class="pdp-cta-block">
                     <?php if ($hasPrice): ?>
                         <div class="pdp-price-inline">
@@ -555,26 +282,13 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                         </a>
 
                         <div class="pdp-cta-secondary">
-                            <?= $view->component('box-button', [
-                                'product_id' => $productId,
-                                'name' => $name,
-                                'variant' => 'pill',
-                                'on' => $inBox,
-                            ]) ?>
+                            <?= $view->component('box-button', [ 'product_id' => $productId, 'name' => $name, 'variant' => 'pill', 'on' => $inBox, ]) ?>
 
-                            <?= $view->component('box-button', [
-                                'product_id' => $productId,
-                                'name' => $name,
-                                'variant' => 'cart',
-                                'on' => $inBox,
-                                'label' => trans('products.add_to_cart'),
-                                'disabled' => empty($card['cart_enabled']),
-                                'disabled_label' => (string) ($card['cart_label'] ?? trans('products.cart_pending')),
-                            ]) ?>
+                            <?= $view->component('box-button', [ 'product_id' => $productId, 'name' => $name, 'variant' => 'cart', 'on' => $inBox, 'label' => trans('products.add_to_cart'), 'disabled' => empty($card['cart_enabled']), 'disabled_label' => (string) ($card['cart_label'] ?? trans('products.cart_pending')), ]) ?>
                         </div>
                     </div>
 
-                    <!-- Technical Resource Bar: Disabled Data Sheet Button + CAD Drawing + Full Specs -->
+                    
                     <div class="pdp-resource-strip">
                         <?php if ($datasheetUrl !== null): ?>
                             <a class="pdp-datasheet-btn is-ready"
@@ -626,13 +340,10 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                     </div>
                 </div>
 
-                <!-- Matched WC Seat Covers Configurator (#wc-seat-options) -->
+                
                 <?php if ($seatCovers !== []): ?>
                     <?php
-                    $seatHeading = count($seatCovers) > 1
-                        ? trans('products.wc_seat_title_many')
-                        : trans('products.wc_seat_title_one');
-                    ?>
+ $seatHeading = count($seatCovers) > 1 ? trans('products.wc_seat_title_many') : trans('products.wc_seat_title_one'); ?>
                     <section class="pdp-seat-covers" id="wc-seat-options" data-wc-seat-options
                              aria-label="<?= e($seatHeading) ?>">
                         <div class="pdp-seat-head">
@@ -645,24 +356,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                         <div class="pdp-seat-list">
                             <?php foreach ($seatCovers as $seat): ?>
                                 <?php
-                                $seatId = (int) ($seat['id'] ?? 0);
-                                $seatName = trim((string) ($seat['name'] ?? ''));
-                                if ($seatName === '') {
-                                    $seatName = trans('products.name_pending');
-                                }
-                                $seatCode = trim((string) ($seat['model_code'] ?? $seat['sku'] ?? ''));
-                                $seatImg = trim((string) ($seat['image'] ?? $fallbackImg));
-                                $seatDrawings = is_array($seat['drawings'] ?? null) ? array_values($seat['drawings']) : [];
-                                $seatDrawingUrl = $seatDrawings !== [] ? asset((string) $seatDrawings[0]) : '';
-                                $seatFeatures = is_array($seat['presented_features'] ?? null)
-                                    ? array_slice($seat['presented_features'], 0, 4)
-                                    : [];
-                                $seatInBox = isset($boxIds[$seatId])
-                                    || (feature('box', true)
-                                        && class_exists(\Modules\Box\Services\BoxService::class)
-                                        && app(\Modules\Box\Services\BoxService::class)->has($seatId));
-                                $bundleBothInBox = $inBox && $seatInBox;
-                                ?>
+ $seatId = (int) ($seat['id'] ?? 0); $seatName = trim((string) ($seat['name'] ?? '')); if ($seatName === '') { $seatName = trans('products.name_pending'); } $seatCode = trim((string) ($seat['model_code'] ?? $seat['sku'] ?? '')); $seatImg = trim((string) ($seat['image'] ?? $fallbackImg)); $seatDrawings = is_array($seat['drawings'] ?? null) ? array_values($seat['drawings']) : []; $seatDrawingUrl = $seatDrawings !== [] ? asset((string) $seatDrawings[0]) : ''; $seatFeatures = is_array($seat['presented_features'] ?? null) ? array_slice($seat['presented_features'], 0, 4) : []; $seatInBox = isset($boxIds[$seatId]) || (feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class) && app(\Modules\Box\Services\BoxService::class)->has($seatId)); $bundleBothInBox = $inBox && $seatInBox; ?>
                                 <article class="pdp-seat-card" data-seat-cover-id="<?= $seatId ?>">
                                     <div class="pdp-seat-media">
                                         <img src="<?= e(asset($seatImg)) ?>" alt="<?= e($seatName) ?>" loading="lazy" decoding="async"
@@ -695,13 +389,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                                         <?php endif; ?>
                                         <?php if (feature('box', true)): ?>
                                             <div class="pdp-seat-actions">
-                                                <?= $view->component('box-button', [
-                                                    'product_id' => $seatId,
-                                                    'name' => $seatName,
-                                                    'variant' => 'pill',
-                                                    'on' => $seatInBox,
-                                                    'label' => trans('products.wc_seat_add'),
-                                                ]) ?>
+                                                <?= $view->component('box-button', [ 'product_id' => $seatId, 'name' => $seatName, 'variant' => 'pill', 'on' => $seatInBox, 'label' => trans('products.wc_seat_add'), ]) ?>
                                                 <button type="button" class="pdp-seat-bundle-btn<?= $bundleBothInBox ? ' is-in-box' : '' ?>"
                                                         data-box-bundle-add="<?= e($productId . ',' . $seatId) ?>"
                                                         data-bundle-added-label="<?= e(trans('products.wc_seat_bundle_added')) ?>">
@@ -718,7 +406,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
             </aside>
         </div>
 
-        <!-- Laptop / Desktop (>= 980px): Full-Width Visual "Other Available Variants" Cards Band -->
+        
         <?php if ($hasMultipleVariants): ?>
             <section class="pdp-variants-band" id="pdp-variants-band" data-pdp-variant-cards
                      aria-labelledby="pdp-variants-heading">
@@ -730,26 +418,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                 <div class="pdp-vcards-grid">
                     <?php foreach ($colorVariants as $variant): ?>
                         <?php
-                        $vId = (int) ($variant['id'] ?? 0);
-                        $isCurrentVar = $vId === $productId;
-                        $vCode = trim((string) ($variant['model_code'] ?? $variant['sku'] ?? ''));
-                        $vFinish = is_array($variant['finish'] ?? null) ? $variant['finish'] : [];
-                        $vOptionFinishes = !empty($variant['card']['finishes']) && is_array($variant['card']['finishes'])
-                            ? $variant['card']['finishes']
-                            : ($vFinish !== [] ? [$vFinish] : []);
-                        $vLabels = [];
-                        foreach ($vOptionFinishes as $vf) {
-                            $vl = trim((string) ($vf['label'] ?? ''));
-                            if ($vl !== '' && !in_array($vl, $vLabels, true)) {
-                                $vLabels[] = $vl;
-                            }
-                        }
-                        $vFinishTitle = $vLabels !== []
-                            ? implode(' / ', $vLabels)
-                            : trim((string) ($vFinish['label'] ?? $variant['display_name'] ?? ''));
-                        $vImg = trim((string) ($variant['image'] ?? '')) !== '' ? trim((string) $variant['image']) : $fallbackImg;
-                        $vUrl = (string) ($variant['url'] ?? route('products.show', ['slug' => (string) ($variant['slug'] ?? '')]));
-                        ?>
+ $vId = (int) ($variant['id'] ?? 0); $isCurrentVar = $vId === $productId; $vCode = trim((string) ($variant['model_code'] ?? $variant['sku'] ?? '')); $vFinish = is_array($variant['finish'] ?? null) ? $variant['finish'] : []; $vOptionFinishes = !empty($variant['card']['finishes']) && is_array($variant['card']['finishes']) ? $variant['card']['finishes'] : ($vFinish !== [] ? [$vFinish] : []); $vLabels = []; foreach ($vOptionFinishes as $vf) { $vl = trim((string) ($vf['label'] ?? '')); if ($vl !== '' && !in_array($vl, $vLabels, true)) { $vLabels[] = $vl; } } $vFinishTitle = $vLabels !== [] ? implode(' / ', $vLabels) : trim((string) ($vFinish['label'] ?? $variant['display_name'] ?? '')); $vImg = trim((string) ($variant['image'] ?? '')) !== '' ? trim((string) $variant['image']) : $fallbackImg; $vUrl = (string) ($variant['url'] ?? route('products.show', ['slug' => (string) ($variant['slug'] ?? '')])); ?>
                         <article class="pdp-vcard<?= $isCurrentVar ? ' is-current' : '' ?>"
                                  data-pdp-vcard="<?= $vId ?>"
                                  data-pdp-vcard-url="<?= e($vUrl) ?>"
@@ -812,7 +481,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
             </section>
         <?php endif; ?>
 
-        <!-- Tabbed Architectural Engineering, Specifications & Downloads Panel -->
+        
         <?php if ($cleanDescription !== '' || $specs !== [] || $primaryDrawingUrl !== null): ?>
             <section class="pdp-dossier" id="pdp-dossier" data-pdp-dossier aria-label="<?= e(trans('products.pdp_dossier_title')) ?>">
                 <div class="pdp-dossier-tabs" role="tablist" data-dossier-tabs>
@@ -838,7 +507,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                 </div>
 
                 <div class="pdp-dossier-body" data-dossier-body>
-                <!-- Tab 1 (Default): 3-Column Architectural Overview (Drawing + Key Specs + Downloads) -->
+                
                 <div class="pdp-dpanel is-active" data-dossier-panel="overview">
                     <div class="pdp-overview-3col<?= $primaryDrawingUrl === null ? ' no-drawing' : '' ?>">
                         <?php if ($primaryDrawingUrl !== null): ?>
@@ -957,7 +626,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                     </div>
                 </div>
 
-                <!-- Tab 2: Dedicated Large Technical Drawing Sheet -->
+                
                 <?php if ($primaryDrawingUrl !== null): ?>
                     <div class="pdp-dpanel" data-dossier-panel="drawing" hidden>
                         <div class="pdp-drawing-focus">
@@ -973,7 +642,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                     </div>
                 <?php endif; ?>
 
-                <!-- Tab 3: Full Specifications -->
+                
                 <?php if ($specs !== [] || $hasDims): ?>
                     <div class="pdp-dpanel" data-dossier-panel="specs" hidden>
                         <div class="pdp-specs-only">
@@ -1003,7 +672,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                 <?php endif; ?>
 
                 <?php if ($certificates !== []): ?>
-                <!-- Tab 4: Materials, Guarantee & European Certifications (only when real certificate images exist) -->
+                
                 <div class="pdp-dpanel" data-dossier-panel="guarantee" hidden>
                     <?php if ($certificates !== []): ?>
                         <div class="pdp-cert-grid">
@@ -1065,7 +734,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
             </section>
         <?php endif; ?>
 
-        <!-- Marketplace Tier 1: Similar Products in This Category -->
+        
         <?php if ($similarProducts !== []): ?>
             <section class="pdp-market-section" data-pdp-similar aria-labelledby="pdp-similar-heading">
                 <header class="pdp-section-head">
@@ -1075,9 +744,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
                             <span class="pdp-section-kicker"><?= e(trans('products.pdp_similar_kicker')) ?></span>
                         </div>
                         <h2 class="pdp-section-title" id="pdp-similar-heading">
-                            <?= e($leafCategoryName !== ''
-                                ? trans('products.pdp_similar_title', ['category' => $leafCategoryName])
-                                : trans('products.pdp_similar_fallback_title')) ?>
+                            <?= e($leafCategoryName !== '' ? trans('products.pdp_similar_title', ['category' => $leafCategoryName]) : trans('products.pdp_similar_fallback_title')) ?>
                         </h2>
                     </div>
 
@@ -1093,19 +760,13 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
 
                 <div class="pdp-market-grid">
                     <?php foreach ($similarProducts as $simIdx => $simItem): ?>
-                        <?= $view->component('product-card', [
-                            'product' => $simItem['product'],
-                            'slug' => $simItem['slug'],
-                            'index' => $simIdx,
-                            'saved' => $simItem['saved'],
-                            'in_box' => $simItem['in_box'],
-                        ]) ?>
+                        <?= $view->component('product-card', [ 'product' => $simItem['product'], 'slug' => $simItem['slug'], 'index' => $simIdx, 'saved' => $simItem['saved'], 'in_box' => $simItem['in_box'], ]) ?>
                     <?php endforeach; ?>
                 </div>
             </section>
         <?php endif; ?>
 
-        <!-- Marketplace Tier 2: Complete the Space (Coordinated & Complementary Pieces) -->
+        
         <?php if ($complementaryProducts !== []): ?>
             <section class="pdp-market-section pdp-market-section--alt" data-pdp-complementary aria-labelledby="pdp-complete-heading">
                 <header class="pdp-section-head">
@@ -1128,20 +789,14 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
 
                 <div class="pdp-market-grid">
                     <?php foreach ($complementaryProducts as $compIdx => $compItem): ?>
-                        <?= $view->component('product-card', [
-                            'product' => $compItem['product'],
-                            'slug' => $compItem['slug'],
-                            'index' => $compIdx,
-                            'saved' => $compItem['saved'],
-                            'in_box' => $compItem['in_box'],
-                        ]) ?>
+                        <?= $view->component('product-card', [ 'product' => $compItem['product'], 'slug' => $compItem['slug'], 'index' => $compIdx, 'saved' => $compItem['saved'], 'in_box' => $compItem['in_box'], ]) ?>
                     <?php endforeach; ?>
                 </div>
             </section>
         <?php endif; ?>
     </div>
 
-    <!-- Mobile Sticky Conversion Bar -->
+    
     <div class="pdp-mobile-dock" aria-label="<?= e($name) ?>">
         <div class="pdp-mobile-meta">
             <?php if ($code !== ''): ?>
@@ -1150,12 +805,7 @@ $complementaryProducts = is_array($complementaryProducts ?? null) ? $complementa
             <strong class="pdp-mobile-price"><?= e($priceFormatted) ?></strong>
         </div>
         <div class="pdp-mobile-actions">
-            <?= $view->component('box-button', [
-                'product_id' => $productId,
-                'name' => $name,
-                'variant' => 'pill',
-                'on' => $inBox,
-            ]) ?>
+            <?= $view->component('box-button', [ 'product_id' => $productId, 'name' => $name, 'variant' => 'pill', 'on' => $inBox, ]) ?>
             <a class="pdp-mobile-cta" href="<?= e($quoteHref) ?>">
                 <span><?= e(trans('products.request_quote')) ?></span>
             </a>

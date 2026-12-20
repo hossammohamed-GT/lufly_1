@@ -1,30 +1,5 @@
 <?php
-use Modules\Products\Services\ProductService;
-
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var string $mode */
-/** @var array<string, mixed> $filters */
-/** @var array{ids: int[], total: int, pages: int, page: int, families: array} $grid */
-/** @var array<int, array<string, mixed>> $categoryTree */
-/** @var array<int, array<string, mixed>> $presets */
-/** @var array<int, array{key: string, label: string, svg: string}> $icons */
-/** @var array<int, array{label: string, swatch: string, tr: string, cs: string}> $finishCatalog */
-/** @var array<string, int> $reasonSummary */
-/** @var int $incompleteTotal */
-
-$isIncomplete = $mode === 'incomplete';
-$gridState = [
-    'q' => (string) $filters['search'],
-    'status' => (string) $filters['status'],
-    'sort' => (string) $filters['sort'],
-    'featured' => !empty($filters['featured']) ? 1 : 0,
-    'is_new' => !empty($filters['is_new']) ? 1 : 0,
-    'incomplete' => $isIncomplete || !empty($filters['incomplete']) ? 1 : 0,
-    'category_id' => (int) $filters['category_id'],
-    'page' => (int) $filters['page'],
-];
-?>
+use Modules\Products\Services\ProductService; $view->layout('layouts.admin'); $isIncomplete = $mode === 'incomplete'; $gridState = [ 'q' => (string) $filters['search'], 'status' => (string) $filters['status'], 'sort' => (string) $filters['sort'], 'featured' => !empty($filters['featured']) ? 1 : 0, 'is_new' => !empty($filters['is_new']) ? 1 : 0, 'incomplete' => $isIncomplete || !empty($filters['incomplete']) ? 1 : 0, 'category_id' => (int) $filters['category_id'], 'page' => (int) $filters['page'], ]; ?>
 <div class="adm-browser" data-products-browser
      data-mode="<?= e($mode) ?>"
      data-grid-url="<?= e(route('admin.products.grid')) ?>"
@@ -79,21 +54,7 @@ $gridState = [
     <p class="admin-hint"><?= e(trans('products.inline_hint')) ?></p>
 
     <div class="adm-cards" data-grid>
-        <?= $view->render('products::Admin._grid', [
-            'products' => $products,
-            'payloads' => $payloads,
-            'cards' => $cards,
-            'mediaState' => $mediaState,
-            'chips' => $chips,
-            'finishSpecs' => $finishSpecs,
-            'covers' => $covers,
-            'galleries' => $galleries,
-            'members' => $members,
-            'reasons' => $reasons,
-            'categoryPaths' => $categoryPaths,
-            'mode' => $mode,
-            'locale' => $locale,
-        ]) ?>
+        <?= $view->render('products::Admin._grid', [ 'products' => $products, 'payloads' => $payloads, 'cards' => $cards, 'mediaState' => $mediaState, 'chips' => $chips, 'finishSpecs' => $finishSpecs, 'covers' => $covers, 'galleries' => $galleries, 'members' => $members, 'reasons' => $reasons, 'categoryPaths' => $categoryPaths, 'mode' => $mode, 'locale' => $locale, ]) ?>
     </div>
 
     <nav class="adm-pager" data-grid-pager data-page="<?= (int) $grid['page'] ?>" data-pages="<?= (int) $grid['pages'] ?>">
@@ -105,22 +66,6 @@ $gridState = [
 
 <script type="application/json" id="category-tree-json"><?= json_encode($categoryTree, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <script type="application/json" id="grid-state-json"><?= json_encode($gridState, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
-<script type="application/json" id="feature-presets-json"><?=
-    json_encode(array_reduce($presets, static function (array $carry, array $preset): array {
-        $labels = [];
-        $placeholders = [];
-        foreach (($preset['translations'] ?? []) as $loc => $tr) {
-            $labels[$loc] = (string) ($tr['label'] ?? '');
-            $placeholders[$loc] = (string) ($tr['placeholder'] ?? '');
-        }
-        $carry[(int) $preset['id']] = ['icon' => (string) $preset['icon_key'], 'labels' => $labels, 'placeholders' => $placeholders];
-        return $carry;
-    }, []), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE)
-?></script>
-<script type="application/json" id="feature-icons-json"><?=
-    json_encode(array_reduce($icons, static function (array $carry, array $icon): array {
-        $carry[$icon['key']] = ['label' => $icon['label'], 'svg' => $icon['svg']];
-        return $carry;
-    }, []), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE)
-?></script>
+<script type="application/json" id="feature-presets-json"><?= json_encode(array_reduce($presets, static function (array $carry, array $preset): array { $labels = []; $placeholders = []; foreach (($preset['translations'] ?? []) as $loc => $tr) { $labels[$loc] = (string) ($tr['label'] ?? ''); $placeholders[$loc] = (string) ($tr['placeholder'] ?? ''); } $carry[(int) $preset['id']] = ['icon' => (string) $preset['icon_key'], 'labels' => $labels, 'placeholders' => $placeholders]; return $carry; }, []), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+<script type="application/json" id="feature-icons-json"><?= json_encode(array_reduce($icons, static function (array $carry, array $icon): array { $carry[$icon['key']] = ['label' => $icon['label'], 'svg' => $icon['svg']]; return $carry; }, []), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <script type="application/json" id="finish-catalog-json"><?= json_encode($finishCatalog ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>

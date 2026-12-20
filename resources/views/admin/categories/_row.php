@@ -1,14 +1,4 @@
-<?php
-/** @var array<string, mixed> $node */
-/** @var string $locale */
-
-$id = (int) $node['id'];
-$depth = max(1, (int) ($node['depth'] ?? 1));
-$status = (string) ($node['status'] ?? 'active');
-$isFeatured = !empty($node['is_featured']);
-$image = trim((string) ($node['image'] ?? ''));
-$deletable = (int) ($node['children_count'] ?? 0) === 0 && (int) ($node['direct_products'] ?? 0) === 0;
-?>
+<?php $id = (int) $node['id']; $depth = max(1, (int) ($node['depth'] ?? 1)); $status = (string) ($node['status'] ?? 'active'); $isFeatured = !empty($node['is_featured']); $image = trim((string) ($node['image'] ?? '')); $deletable = (int) ($node['children_count'] ?? 0) === 0 && (int) ($node['direct_products'] ?? 0) === 0; ?>
 <div class="cat-row is-depth-<?= $depth ?><?= $status !== 'active' ? ' is-inactive' : '' ?>"
      data-category-row="<?= $id ?>"
      data-id="<?= $id ?>"

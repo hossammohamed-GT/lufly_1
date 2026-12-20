@@ -1,82 +1,7 @@
+<?php if (($plannerInline ?? false) === true) { return; } $assistant = app(\Modules\Assistant\Services\AssistantService::class); if (!$assistant->enabled()) { return; } $locale = (string) ($translator instanceof \Core\Localization\Translator ? $translator->getLocale() : 'en'); $photos = $assistant->photosEnabled(); $context = is_array($plannerContext ?? null) && ($plannerContext['name'] ?? '') !== '' ? $plannerContext : null; $plannerTab = feature('planner', true) && (bool) config('planner.enabled', true) && (bool) config('planner.chat.enabled', true); $plannerSoon = $plannerTab && (bool) config('planner.coming_soon', true); $requireEmail = (bool) config('assistant.lead.require_email', true); $waiting = $assistant->waiting($locale); $boxOn = feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class); $boxCount = 0; if ($boxOn) { try { $boxCount = app(\Modules\Box\Services\BoxService::class)->count(); } catch (Throwable) { $boxCount = 0; } } $view->pushDeferredStyle('frontend/planner/planner.css'); $view->pushDeferredStyle('frontend/assistant/chat.css'); $view->pushScript('frontend/assistant/assistant.js'); if ($boxOn) { $view->pushDeferredStyle('frontend/box/box.css'); $view->pushScript('frontend/box/box.js'); } ?>
 <?php
-/**
- * The finder as a floating chat — the bubble in the corner of every page.
- *
- * Two tabs, because the visitor arrives with one of two questions:
- *
- *   1. "find me a piece like this"  — the tab the chat opens on. A description
- *      in any language, or a photo, comes back as cards from our catalogue.
- *   2. "plan my bathroom"           — promised, not delivered yet: the tab says
- *      so instead of pretending (the planner itself is one flag away).
- *
- * Rendered from the layout *before* the asset lists are collected, which is why
- * it declares its own stylesheet and script here. The shell (bubble, panel,
- * grow, resize) is styled by the shared chat sheet; the finder adds its own.
- *
- * @var Core\View\View $view
- * @var Core\Localization\Translator|null $translator
- * @var array{id: int, name: string, text: string, category: string, url: string}|null $plannerContext
- * @var bool $plannerInline   true where the chat is the page itself
- */
-if (($plannerInline ?? false) === true) {
-    return;
-}
+ ?>
 
-$assistant = app(\Modules\Assistant\Services\AssistantService::class);
-
-if (!$assistant->enabled()) {
-    return;
-}
-
-$locale = (string) ($translator instanceof \Core\Localization\Translator ? $translator->getLocale() : 'en');
-$photos = $assistant->photosEnabled();
-$context = is_array($plannerContext ?? null) && ($plannerContext['name'] ?? '') !== '' ? $plannerContext : null;
-
-/* The planner is the chat's second tab, but only when the chat is allowed to
-   talk about it at all (`PLANNER_CHAT`). While it is still on the way the tab
-   promises instead of pretending — and the promise is the whole pane. */
-$plannerTab = feature('planner', true)
-    && (bool) config('planner.enabled', true)
-    && (bool) config('planner.chat.enabled', true);
-$plannerSoon = $plannerTab && (bool) config('planner.coming_soon', true);
-
-/* the address is the visitor's identity: with `require_email` on, the compose
-   row stays locked until it is saved — the eye lands on the e-mail field first,
-   never on a chat input that would silently refuse to send */
-$requireEmail = (bool) config('assistant.lead.require_email', true);
-
-$waiting = $assistant->waiting($locale);
-
-/* The box is the one list the chat feeds: a card carries its box button only.
-   The heart lives on the catalogue and on product pages, where it belongs — on
-   a card inside the panel it floated over the header and covered the close
-   button, so the chat does not load the favourites assets at all. */
-$boxOn = feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class);
-$boxCount = 0;
-
-if ($boxOn) {
-    try {
-        $boxCount = app(\Modules\Box\Services\BoxService::class)->count();
-    } catch (Throwable) {
-        $boxCount = 0;
-    }
-}
-
-$view->pushDeferredStyle('frontend/planner/planner.css');
-$view->pushDeferredStyle('frontend/assistant/chat.css');
-$view->pushScript('frontend/assistant/assistant.js');
-
-if ($boxOn) {
-    $view->pushDeferredStyle('frontend/box/box.css');
-    $view->pushScript('frontend/box/box.js');
-}
-?>
-<?php
-/* The chat says its own version, quietly: a shop can open the page source, search
-   for "assistant build", and know whether the file it uploaded is the file being
-   served — instead of wondering why a fix does not show. */
-?>
-<!-- assistant build <?= e((string) config('assistant.build', 'unknown')) ?> · answers in the visitor's own language -->
 <div class="aichat" data-aichat data-assistant
      data-assistant-build="<?= e((string) config('assistant.build', '')) ?>"
      data-assistant-endpoint="<?= e(route('assistant.ask')) ?>"
@@ -91,26 +16,7 @@ if ($boxOn) {
      data-assistant-box="<?= $boxOn ? e(route('box.add')) : '' ?>"
      data-assistant-box-remove="<?= $boxOn ? e(route('box.remove')) : '' ?>"
      data-assistant-box-page="<?= $boxOn ? e(route('box.index')) : '' ?>"
-     data-assistant-labels="<?= e((string) json_encode([
-         'email_saved' => trans('assistant.ask_saved'),
-         'email_saving' => trans('assistant.ask_saving'),
-         'email_invalid' => trans('assistant.ask_invalid'),
-         'email_err' => trans('assistant.ask_err'),
-         'email_needed' => trans('assistant.ask_needed'),
-         'locked_placeholder' => trans('assistant.locked_placeholder'),
-         'clear' => trans('assistant.clear'),
-         'clear_confirm' => trans('assistant.clear_confirm'),
-         'cleared' => trans('assistant.cleared'),
-         'photo_ready' => trans('assistant.photo_ready'),
-         'photo_error' => trans('assistant.note_photo_rejected'),
-         'err' => trans('assistant.err'),
-         'see_all' => trans('assistant.see_all'),
-         'support_call' => trans('assistant.support_call'),
-         'support_mail' => trans('assistant.support_mail'),
-         'box_add' => $boxOn ? trans('box.add') : '',
-         'box_added' => $boxOn ? trans('box.added') : '',
-         'box_err' => $boxOn ? trans('box.err') : '',
-     ], JSON_UNESCAPED_UNICODE)) ?>">
+     data-assistant-labels="<?= e((string) json_encode([ 'email_saved' => trans('assistant.ask_saved'), 'email_saving' => trans('assistant.ask_saving'), 'email_invalid' => trans('assistant.ask_invalid'), 'email_err' => trans('assistant.ask_err'), 'email_needed' => trans('assistant.ask_needed'), 'locked_placeholder' => trans('assistant.locked_placeholder'), 'clear' => trans('assistant.clear'), 'clear_confirm' => trans('assistant.clear_confirm'), 'cleared' => trans('assistant.cleared'), 'photo_ready' => trans('assistant.photo_ready'), 'photo_error' => trans('assistant.note_photo_rejected'), 'err' => trans('assistant.err'), 'see_all' => trans('assistant.see_all'), 'support_call' => trans('assistant.support_call'), 'support_mail' => trans('assistant.support_mail'), 'box_add' => $boxOn ? trans('box.add') : '', 'box_added' => $boxOn ? trans('box.added') : '', 'box_err' => $boxOn ? trans('box.err') : '', ], JSON_UNESCAPED_UNICODE)) ?>">
 
     <aside class="aichat-intro" data-aichat-intro hidden aria-live="polite">
         <span class="aichat-intro-beam" aria-hidden="true"></span>
@@ -141,8 +47,7 @@ if ($boxOn) {
 
     <button type="button" class="aichat-fab" data-aichat-toggle
             aria-expanded="false" aria-controls="lufly-chat-panel">
-        <!-- the words first, the mark last: the bar is anchored to the right, so
-             stretching it out to the panel's width leaves the mark where it is -->
+        
         <span class="aichat-fab-text">
             <strong><?= e(trans('assistant.open')) ?></strong>
             <em><?= e(trans('assistant.open_hint')) ?></em>
@@ -157,9 +62,7 @@ if ($boxOn) {
         </span>
     </button>
 
-    <?php /* The search mark is the single origin of the experience. These
-             paths are decorative energy lines drawn from that point while the
-             circle grows into the glass panel. */ ?>
+    <?php  ?>
     <svg class="aichat-flow" viewBox="0 0 360 520" aria-hidden="true"
          preserveAspectRatio="none" focusable="false">
         <defs>
@@ -175,9 +78,7 @@ if ($boxOn) {
                 <stop offset="1" stop-color="#071719" stop-opacity=".05"/>
             </linearGradient>
         </defs>
-        <?php /* Architectural right-angle geometry: a horizontal baseline and
-                 a vertical right edge joined by one fluid, rolled diagonal.
-                 It deliberately resembles a CAD/CNC tool path—not a circle. */ ?>
+        <?php  ?>
         <path class="aichat-flow-surface"
               d="M348 520 L36 520 Q10 520 24 492 C86 470 139 477 184 438 C238 391 218 318 272 270 C316 231 326 135 330 42 Q360 42 360 70 L360 500 Q360 520 348 520 Z"/>
         <path class="aichat-flow-path is-main" pathLength="1"
@@ -210,7 +111,7 @@ if ($boxOn) {
                     data-aichat-clear-label="<?= e(trans('assistant.clear')) ?>"
                     data-aichat-clear-confirm="<?= e(trans('assistant.clear_confirm')) ?>">
                 <span class="visually-hidden"><?= e(trans('assistant.clear')) ?></span>
-                <!-- an eraser, not a bin: the talk is wiped away, the address stays -->
+                
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/>
@@ -276,14 +177,8 @@ if ($boxOn) {
                     </div>
                 </div>
 
-                <?php /* The gate is a sibling of the welcome, not a child of it:
-                       a visitor who comes back to a restored conversation sees
-                       the welcome hidden - the address question must still be
-                       able to appear in front of him, or the chat would
-                       silently refuse to send what he types. */ ?>
-                <?php /* novalidate: the bubble a browser draws over an invalid
-                           address is out of the chat's control and out of its
-                           language - the gate shows its own line instead */ ?>
+                <?php  ?>
+                <?php  ?>
                 <form class="aichat-gate" data-assistant-gate hidden novalidate>
                     <label class="aichat-gate-label" for="lufly-chat-email"><?= e(trans('assistant.ask_label')) ?></label>
                     <div class="aichat-gate-row">

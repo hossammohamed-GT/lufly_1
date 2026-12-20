@@ -1,8 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.frontend');
-$view->pushStyle('frontend/auth/login/login.css');
-?>
+<?php $view->layout('layouts.frontend'); $view->pushStyle('frontend/auth/login/login.css'); ?>
 <section class="container auth-wrap">
     <div class="auth-card">
         <h1 class="auth-title"><?= e(trans('auth.sign_in')) ?></h1>

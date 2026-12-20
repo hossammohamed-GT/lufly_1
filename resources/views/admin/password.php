@@ -1,7 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-?>
+<?php $view->layout('layouts.admin'); ?>
 <form method="post" action="<?= e(route('admin.password.update')) ?>" class="stack admin-form">
     <?= csrf_field() ?>
     <?= $view->component('input', ['name' => 'current_password', 'label' => trans('auth.current_password'), 'type' => 'password', 'required' => true]) ?>

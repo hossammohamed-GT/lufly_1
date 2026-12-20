@@ -1,28 +1,4 @@
-<?php
-/** @var array<string, mixed> $category */
-/** @var array<string, array<string, mixed>> $translations */
-/** @var array<int, array<string, mixed>> $tree */
-/** @var string $seoTitle */
-
-$id = (int) $category['id'];
-$locales = $translator->locales();
-$fallback = (string) config('localization.fallback', 'en');
-$slugParts = explode('.', (string) ($category['slug'] ?? ''));
-$slugSegment = (string) end($slugParts);
-$parentId = (int) ($category['parent_id'] ?? 0);
-$status = (string) ($category['status'] ?? 'active');
-$image = trim((string) ($category['image'] ?? ''));
-
-/* Exclude the category itself and its descendants from the parent picker by
-   slug-path prefix: a descendant's slug starts with this category's slug. */
-$ownSlug = (string) ($category['slug'] ?? '');
-$parentOptions = array_filter($tree, static function (array $node) use ($id, $ownSlug): bool {
-    if ((int) $node['id'] === $id) {
-        return false;
-    }
-    return $ownSlug === '' || !str_starts_with((string) $node['slug'], $ownSlug . '.');
-});
-?>
+<?php $id = (int) $category['id']; $locales = $translator->locales(); $fallback = (string) config('localization.fallback', 'en'); $slugParts = explode('.', (string) ($category['slug'] ?? '')); $slugSegment = (string) end($slugParts); $parentId = (int) ($category['parent_id'] ?? 0); $status = (string) ($category['status'] ?? 'active'); $image = trim((string) ($category['image'] ?? '')); $ownSlug = (string) ($category['slug'] ?? ''); $parentOptions = array_filter($tree, static function (array $node) use ($id, $ownSlug): bool { if ((int) $node['id'] === $id) { return false; } return $ownSlug === '' || !str_starts_with((string) $node['slug'], $ownSlug . '.'); }); ?>
 <div class="card-editor" data-editor-root>
     <section class="editor-block">
         <h3 class="editor-block-title"><?= e(trans('categories.image')) ?></h3>

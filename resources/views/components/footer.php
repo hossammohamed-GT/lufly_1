@@ -1,7 +1,7 @@
 <footer class="lufly-mega-footer">
     <div class="container">
         <div class="footer-grid">
-            <!-- Brand Column -->
+            
             <div class="footer-col">
                 <div class="footer-brand">
                     <img class="footer-brand-logo" src="<?= e(asset('images/logo.png')) ?>" alt="LUFLY" width="510" height="325" loading="lazy" decoding="async">
@@ -14,7 +14,7 @@
                 </div>
             </div>
 
-            <!-- Collections -->
+            
             <div class="footer-col">
                 <h2><?= e(trans('common.footer_sanitary')) ?></h2>
                 <ul>
@@ -26,7 +26,7 @@
                 </ul>
             </div>
 
-            <!-- Brassware & Finishes -->
+            
             <div class="footer-col">
                 <h2><?= e(trans('common.footer_finishes')) ?></h2>
                 <ul>
@@ -38,7 +38,7 @@
                 </ul>
             </div>
 
-            <!-- Technical & Specifiers -->
+            
             <div class="footer-col">
                 <h2><?= e(trans('common.footer_technical')) ?></h2>
                 <ul>
@@ -50,7 +50,7 @@
                 </ul>
             </div>
 
-            <!-- Legal Entity -->
+            
             <div class="footer-col">
                 <h2><?= e(trans('common.footer_factory')) ?></h2>
                 <p class="footer-legal-name">

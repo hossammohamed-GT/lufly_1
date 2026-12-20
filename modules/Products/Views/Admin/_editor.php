@@ -1,39 +1,5 @@
 <?php
-use Modules\Products\Services\ProductService;
-
-/** @var Core\View\View $view */
-/** @var \Modules\Products\Models\Product $product */
-/** @var array<string, array<string, mixed>> $translations */
-/** @var array<string, array<int, array<string, mixed>>> $mediaSections */
-/** @var array<int, array<string, mixed>> $specs */
-/** @var array<int, array<string, mixed>> $features */
-/** @var array<int, array<string, mixed>> $presets */
-/** @var array<int, array{key: string, label: string, svg: string}> $icons */
-/** @var array<int, array{label: string, swatch: string, tr: string, cs: string}> $finishCatalog */
-/** @var array<int, array<string, mixed>> $variants */
-/** @var array<string, mixed>|null $dimensions */
-/** @var array<string, array<string, mixed>> $seoRows */
-/** @var array{color_family: int[], seat_covers: int[], parent_wcs: int[], seat_cover_only: bool} $relationState */
-/** @var array<int, array{id: int, model_code: string, name: string}> $relationLabels */
-/** @var array<string, array{document_id: int, media_id: int, path: string, original_name: string}> $datasheets */
-/** @var array<int, array<string, mixed>> $collections */
-/** @var array<int, array<string, mixed>> $brands */
-
-$pid = (int) $product->id;
-$locales = $translator->locales();
-$fallbackLocale = (string) config('localization.fallback', 'en');
-$sectionUrl = static fn (string $section): string => route('admin.products.section', ['id' => $pid, 'section' => $section]);
-$fmtNum = static function (mixed $value): string {
-    if ($value === null || $value === '') {
-        return '';
-    }
-    return rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
-};
-$finishKeys = ['en' => 'Finish', 'tr' => 'Yüzey Kaplaması', 'cs' => 'Povrchová úprava'];
-
-/* ---------------------------------------------------------------- variants */
-$variantRow = static function (string $idx, array $row) use ($fmtNum): string {
-    ob_start(); ?>
+use Modules\Products\Services\ProductService; $pid = (int) $product->id; $locales = $translator->locales(); $fallbackLocale = (string) config('localization.fallback', 'en'); $sectionUrl = static fn (string $section): string => route('admin.products.section', ['id' => $pid, 'section' => $section]); $fmtNum = static function (mixed $value): string { if ($value === null || $value === '') { return ''; } return rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.'); }; $finishKeys = ['en' => 'Finish', 'tr' => 'Yüzey Kaplaması', 'cs' => 'Povrchová úprava']; $variantRow = static function (string $idx, array $row) use ($fmtNum): string { ob_start(); ?>
     <div class="rep-row" data-repeater-row>
         <input type="hidden" name="variants[<?= e($idx) ?>][id]" value="<?= (int) ($row['id'] ?? 0) ?>">
         <div class="rep-row-grid">
@@ -64,15 +30,7 @@ $variantRow = static function (string $idx, array $row) use ($fmtNum): string {
             <button type="button" class="btn btn-sm btn-danger" data-repeater-remove title="<?= e(trans('common.remove')) ?>">&times;</button>
         </div>
     </div>
-    <?php return (string) ob_get_clean();
-};
-
-/* --------------------------------------------------------------------- specs */
-$specRow = static function (string $idx, array $row) use ($locales, $fallbackLocale, $finishCatalog): string {
-    $enValue = (string) (($row['translations'][$fallbackLocale]['spec_value'] ?? '') ?: ($row['spec_value'] ?? ''));
-    $isFinish = mb_strtolower(trim((string) ($row['spec_key'] ?? ''))) === 'finish';
-    $chosenFinishes = array_map('trim', explode('/', $enValue));
-    ob_start(); ?>
+    <?php return (string) ob_get_clean(); }; $specRow = static function (string $idx, array $row) use ($locales, $fallbackLocale, $finishCatalog): string { $enValue = (string) (($row['translations'][$fallbackLocale]['spec_value'] ?? '') ?: ($row['spec_value'] ?? '')); $isFinish = mb_strtolower(trim((string) ($row['spec_key'] ?? ''))) === 'finish'; $chosenFinishes = array_map('trim', explode('/', $enValue)); ob_start(); ?>
     <div class="rep-row<?= $isFinish ? ' is-finish' : '' ?>" data-repeater-row data-spec-row>
         <input type="hidden" name="specs[<?= e($idx) ?>][id]" value="<?= (int) ($row['id'] ?? 0) ?>">
         <div class="rep-locales">
@@ -108,21 +66,7 @@ $specRow = static function (string $idx, array $row) use ($locales, $fallbackLoc
             <button type="button" class="btn btn-sm btn-danger" data-repeater-remove title="<?= e(trans('common.remove')) ?>">&times;</button>
         </div>
     </div>
-    <?php return (string) ob_get_clean();
-};
-
-/* ------------------------------------------------------------------ features */
-$featureRow = static function (string $idx, array $row) use ($locales, $presets, $icons): string {
-    $selectedPreset = (int) ($row['preset_id'] ?? 0);
-    $selectedIcon = (string) ($row['icon_key'] ?? '');
-    $iconSvg = '';
-    foreach ($icons as $icon) {
-        if ($icon['key'] === $selectedIcon) {
-            $iconSvg = (string) $icon['svg'];
-            break;
-        }
-    }
-    ob_start(); ?>
+    <?php return (string) ob_get_clean(); }; $featureRow = static function (string $idx, array $row) use ($locales, $presets, $icons): string { $selectedPreset = (int) ($row['preset_id'] ?? 0); $selectedIcon = (string) ($row['icon_key'] ?? ''); $iconSvg = ''; foreach ($icons as $icon) { if ($icon['key'] === $selectedIcon) { $iconSvg = (string) $icon['svg']; break; } } ob_start(); ?>
     <div class="rep-row<?= $selectedPreset > 0 ? ' is-preset' : '' ?>" data-repeater-row data-feature-row>
         <input type="hidden" name="features[<?= e($idx) ?>][id]" value="<?= (int) ($row['id'] ?? 0) ?>">
         <div class="rep-row-grid">
@@ -160,12 +104,7 @@ $featureRow = static function (string $idx, array $row) use ($locales, $presets,
             <button type="button" class="btn btn-sm btn-danger" data-repeater-remove title="<?= e(trans('common.remove')) ?>">&times;</button>
         </div>
     </div>
-    <?php return (string) ob_get_clean();
-};
-
-/* ------------------------------------------------------------------- pickers */
-$picker = static function (string $field, array $ids) use ($relationLabels, $pid): string {
-    ob_start(); ?>
+    <?php return (string) ob_get_clean(); }; $picker = static function (string $field, array $ids) use ($relationLabels, $pid): string { ob_start(); ?>
     <div class="picker" data-picker data-field="<?= e($field) ?>" data-exclude="<?= $pid ?>" data-search-url="<?= e(route('admin.products.search')) ?>">
         <input type="search" class="input" data-picker-search placeholder="<?= e(trans('products.picker_placeholder')) ?>" autocomplete="off">
         <div class="picker-results" data-picker-results hidden></div>
@@ -181,13 +120,9 @@ $picker = static function (string $field, array $ids) use ($relationLabels, $pid
         </div>
         <p class="field-help" data-picker-empty <?= $ids !== [] ? 'hidden' : '' ?>><?= e(trans('products.picker_empty')) ?></p>
     </div>
-    <?php return (string) ob_get_clean();
-};
-
-$saveBtn = static fn (): string => '<div class="editor-save-row"><button type="submit" class="btn btn-sm btn-primary">' . e(trans('common.save')) . '</button><span class="editor-saved" data-saved-flag hidden>✓ ' . e(trans('common.saved')) . '</span></div>';
-?>
+    <?php return (string) ob_get_clean(); }; $saveBtn = static fn (): string => '<div class="editor-save-row"><button type="submit" class="btn btn-sm btn-primary">' . e(trans('common.save')) . '</button><span class="editor-saved" data-saved-flag hidden>✓ ' . e(trans('common.saved')) . '</span></div>'; ?>
 <div class="card-editor" data-editor-root data-product-id="<?= $pid ?>">
-    <?php /* Steps: one topic at a time inside the editor modal — no endless scroll. */ ?>
+    <?php  ?>
     <nav class="adm-steps" data-editor-steps role="tablist" aria-label="<?= e(trans('products.expand_editor')) ?>">
         <button type="button" class="adm-step-btn is-active" data-step-btn="media" role="tab" aria-selected="true"><?= e(trans('products.images_title')) ?></button>
         <button type="button" class="adm-step-btn" data-step-btn="basics" role="tab" aria-selected="false"><?= e(trans('products.section_basics')) ?></button>
@@ -260,11 +195,7 @@ $saveBtn = static fn (): string => '<div class="editor-save-row"><button type="s
         <p class="field-help"><?= e(trans('products.variants_hint')) ?></p>
         <div data-repeater="variants">
             <?php
-            $variantRows = $variants !== [] ? $variants : [['sku' => '', 'price' => 0, 'stock_status' => 'in_stock', 'status' => 'active', 'sort_order' => 1]];
-            foreach (array_values($variantRows) as $i => $row) {
-                echo $variantRow((string) $i, $row);
-            }
-            ?>
+ $variantRows = $variants !== [] ? $variants : [['sku' => '', 'price' => 0, 'stock_status' => 'in_stock', 'status' => 'active', 'sort_order' => 1]]; foreach (array_values($variantRows) as $i => $row) { echo $variantRow((string) $i, $row); } ?>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" data-repeater-add data-target="variants" data-template="variant-template-<?= $pid ?>"><?= e(trans('products.variant_add')) ?></button>
         <template id="variant-template-<?= $pid ?>"><?= $variantRow('__INDEX__', ['stock_status' => 'in_stock', 'status' => 'active', 'sort_order' => 0]) ?></template>

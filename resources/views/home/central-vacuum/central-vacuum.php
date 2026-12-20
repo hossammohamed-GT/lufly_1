@@ -1,8 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->pushDeferredStyle('frontend/home/central-vacuum/central-vacuum.css');
-$view->pushScript('frontend/home/central-vacuum/central-vacuum.js');
-?>
+<?php $view->pushDeferredStyle('frontend/home/central-vacuum/central-vacuum.css'); $view->pushScript('frontend/home/central-vacuum/central-vacuum.js'); ?>
 <section class="cv-home-section" id="central-vacuum-preview" data-cv-home>
     <div class="container">
         <a class="cv-home-card" href="<?= e(route('central-vacuum')) ?>" aria-label="<?= e(trans('central_vacuum.home_cta')) ?>">

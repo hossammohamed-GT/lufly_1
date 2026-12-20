@@ -1,17 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<string, int> $stats */
-$cards = [
-    ['label' => trans('common.products'), 'value' => $stats['products'] ?? 0, 'href' => route('admin.products.index')],
-    ['label' => trans('common.featured'), 'value' => $stats['featured'] ?? 0, 'href' => route('admin.products.index', ['featured' => 1])],
-    ['label' => trans('products.hidden_media_incomplete'), 'value' => $stats['media_incomplete'] ?? 0, 'href' => route('admin.products.index')],
-    ['label' => trans('common.categories'), 'value' => $stats['categories'] ?? 0, 'href' => route('admin.categories.index')],
-    ['label' => trans('products.category_leaf'), 'value' => $stats['leaf_categories'] ?? 0, 'href' => route('admin.categories.index')],
-    ['label' => trans('common.collections'), 'value' => $stats['collections'] ?? 0, 'href' => route('admin.collections.index')],
-    ['label' => trans('common.brands'), 'value' => $stats['brands'] ?? 0, 'href' => route('admin.brands.index')],
-];
-?>
+<?php $view->layout('layouts.admin'); $cards = [ ['label' => trans('common.products'), 'value' => $stats['products'] ?? 0, 'href' => route('admin.products.index')], ['label' => trans('common.featured'), 'value' => $stats['featured'] ?? 0, 'href' => route('admin.products.index', ['featured' => 1])], ['label' => trans('products.hidden_media_incomplete'), 'value' => $stats['media_incomplete'] ?? 0, 'href' => route('admin.products.index')], ['label' => trans('common.categories'), 'value' => $stats['categories'] ?? 0, 'href' => route('admin.categories.index')], ['label' => trans('products.category_leaf'), 'value' => $stats['leaf_categories'] ?? 0, 'href' => route('admin.categories.index')], ['label' => trans('common.collections'), 'value' => $stats['collections'] ?? 0, 'href' => route('admin.collections.index')], ['label' => trans('common.brands'), 'value' => $stats['brands'] ?? 0, 'href' => route('admin.brands.index')], ]; ?>
 <?php if (!empty($missingAdminAccess)): ?>
 <div class="access-warning" role="alert">
     <strong><?= e(trans('common.no_admin_permissions_title')) ?></strong>

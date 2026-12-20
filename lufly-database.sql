@@ -1,26 +1,26 @@
--- =====================================================================
--- LUFLY Platform - full database export
--- File: lufly-database.sql
--- Target: MySQL 5.7+ / MySQL 8.x / MariaDB 10.4+ (XAMPP, phpMyAdmin import)
--- Byte-for-byte the live local data: every table, row, index and foreign key is
--- database/lufly.sqlite exactly as the local site reads it (44,094 rows across
--- 50 tables, 36 of them non-empty). Rebuilt from that file on 2026-11-06 and
--- verified by replaying this dump into an empty schema: all 50 tables, every row
--- and every column match. There are no patch blocks at the end - the rows below
--- are the final state.
--- AUTO_INCREMENT counters are max(id)+1 for every table, so the first insert
--- made in phpMyAdmin or in the admin panel cannot collide with an existing id.
--- Column types stay plain on purpose (LONGTEXT for the JSON columns, no
--- CHECK (json_valid(...)), no per-column COLLATE): that is what the local
--- database holds, and the stricter form has already aborted one import
--- (PR #16, 2026-11-05).
--- Rebuild the data part from the local database with:
---   python3 tools/audit/rebuild_dump_from_sqlite.py
---
--- Import into an existing database selected in phpMyAdmin, or:
---   mysql -u root lufly < lufly-database.sql
--- This file intentionally does not create or select a database.
--- =====================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';
@@ -79,7 +79,7 @@ DROP TABLE IF EXISTS `users`;
 DROP TABLE IF EXISTS `languages`;
 DROP TABLE IF EXISTS `migrations`;
 
--- table: migrations
+
 CREATE TABLE `migrations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `migration` varchar(255) NOT NULL,
@@ -87,7 +87,7 @@ CREATE TABLE `migrations` (
   `applied_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: migrations (24 rows)
+
 INSERT INTO `migrations` (`id`, `migration`, `batch`, `applied_at`) VALUES (1, '2026_01_01_000001_create_languages_table.php', 1, '2026-09-18 22:04:36');
 INSERT INTO `migrations` (`id`, `migration`, `batch`, `applied_at`) VALUES (2, '2026_01_01_000002_create_users_table.php', 1, '2026-09-18 22:04:36');
 INSERT INTO `migrations` (`id`, `migration`, `batch`, `applied_at`) VALUES (3, '2026_01_01_000003_create_roles_table.php', 1, '2026-09-18 22:04:36');
@@ -113,7 +113,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`, `applied_at`) VALUES (24, 
 INSERT INTO `migrations` (`id`, `migration`, `batch`, `applied_at`) VALUES (25, '2026_01_01_000023_add_is_new_to_products.php', 7, '2026-10-30 14:57:30');
 INSERT INTO `migrations` (`id`, `migration`, `batch`, `applied_at`) VALUES (26, '2026_01_01_000024_seed_default_collections.php', 7, '2026-10-30 14:57:30');
 
--- table: languages
+
 CREATE TABLE `languages` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `code` varchar(50) NOT NULL,
@@ -127,12 +127,12 @@ CREATE TABLE `languages` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: languages (3 rows)
+
 INSERT INTO `languages` (`id`, `code`, `name`, `native_name`, `dir`, `active`, `sort_order`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 'en', 'English', 'English', 'ltr', 1, 1, '2026-09-18 22:04:37', '2026-09-18 22:04:37', NULL);
 INSERT INTO `languages` (`id`, `code`, `name`, `native_name`, `dir`, `active`, `sort_order`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 'tr', 'Turkish', 'Türkçe', 'ltr', 1, 2, '2026-09-18 22:04:38', '2026-09-18 22:04:38', NULL);
 INSERT INTO `languages` (`id`, `code`, `name`, `native_name`, `dir`, `active`, `sort_order`, `created_at`, `updated_at`, `deleted_at`) VALUES (3, 'cs', 'Czech', 'Čeština', 'ltr', 1, 3, '2026-09-18 22:04:38', '2026-09-18 22:04:38', NULL);
 
--- table: users
+
 CREATE TABLE `users` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `name` varchar(100) NOT NULL,
@@ -146,11 +146,11 @@ CREATE TABLE `users` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: users (2 rows)
+
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `phone`, `locale`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 'Lufly Admin', 'admin@lufly.test', '$2y$12$07DVfa4wEmNVv7dZMEN4S.iBnlynbS.hhJbZtWxklcEsVNkxVFkOK', NULL, 'en', 'inactive', '2026-09-18 22:04:38', '2026-09-29 02:54:01', NULL);
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `phone`, `locale`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 'LUFLY Administrator', 'admin@lufly.tr', '$2y$12$COOP762m.m6LM/Tf0XGmY.0INzV9FFioYjZuhRw/mqx3gj45jmh8u', NULL, 'en', 'active', '2026-10-30 15:47:01', '2026-10-30 15:47:01', NULL);
 
--- table: roles
+
 CREATE TABLE `roles` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `name` varchar(100) NOT NULL,
@@ -160,12 +160,12 @@ CREATE TABLE `roles` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: roles (3 rows)
+
 INSERT INTO `roles` (`id`, `name`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 'admin', 'Full access to every module.', '2026-09-18 22:04:38', '2026-09-18 22:04:38', NULL);
 INSERT INTO `roles` (`id`, `name`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 'editor', 'Manages content, products and media.', '2026-09-18 22:04:38', '2026-09-18 22:04:38', NULL);
 INSERT INTO `roles` (`id`, `name`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES (3, 'viewer', 'Read-only access.', '2026-09-18 22:04:38', '2026-09-18 22:04:38', NULL);
 
--- table: permissions
+
 CREATE TABLE `permissions` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `key` varchar(100) NOT NULL,
@@ -175,7 +175,7 @@ CREATE TABLE `permissions` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: permissions (14 rows)
+
 INSERT INTO `permissions` (`id`, `key`, `name`, `description`, `created_at`, `updated_at`) VALUES (1, 'products.view', 'View products', 'View products', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `permissions` (`id`, `key`, `name`, `description`, `created_at`, `updated_at`) VALUES (2, 'products.manage', 'Create, edit and delete products', 'Create, edit and delete products', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `permissions` (`id`, `key`, `name`, `description`, `created_at`, `updated_at`) VALUES (3, 'announcements.view', 'View announcements', 'View announcements', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
@@ -191,7 +191,7 @@ INSERT INTO `permissions` (`id`, `key`, `name`, `description`, `created_at`, `up
 INSERT INTO `permissions` (`id`, `key`, `name`, `description`, `created_at`, `updated_at`) VALUES (13, 'categories.view', 'View categories, collections and brands', 'View categories, collections and brands', '2026-10-30 15:47:01', '2026-10-30 15:47:01');
 INSERT INTO `permissions` (`id`, `key`, `name`, `description`, `created_at`, `updated_at`) VALUES (14, 'categories.manage', 'Manage categories, collections and brands', 'Manage categories, collections and brands', '2026-10-30 15:47:01', '2026-10-30 15:47:01');
 
--- table: role_permissions
+
 CREATE TABLE `role_permissions` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `role_id` bigint(20) UNSIGNED NOT NULL,
@@ -200,7 +200,7 @@ CREATE TABLE `role_permissions` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: role_permissions (25 rows)
+
 INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`, `created_at`, `updated_at`) VALUES (1, 1, 1, '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`, `created_at`, `updated_at`) VALUES (2, 1, 2, '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`, `created_at`, `updated_at`) VALUES (3, 1, 3, '2026-09-18 22:04:38', '2026-09-18 22:04:38');
@@ -227,7 +227,7 @@ INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`, `created_at`, 
 INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`, `created_at`, `updated_at`) VALUES (24, 1, 13, '2026-10-30 15:47:01', '2026-10-30 15:47:01');
 INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`, `created_at`, `updated_at`) VALUES (25, 1, 14, '2026-10-30 15:47:01', '2026-10-30 15:47:01');
 
--- table: user_roles
+
 CREATE TABLE `user_roles` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `user_id` bigint(20) UNSIGNED NOT NULL,
@@ -236,11 +236,11 @@ CREATE TABLE `user_roles` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: user_roles (2 rows)
+
 INSERT INTO `user_roles` (`id`, `user_id`, `role_id`, `created_at`, `updated_at`) VALUES (1, 1, 1, '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `user_roles` (`id`, `user_id`, `role_id`, `created_at`, `updated_at`) VALUES (2, 2, 1, '2026-10-30 15:47:01', '2026-10-30 15:47:01');
 
--- table: settings
+
 CREATE TABLE `settings` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `key` varchar(100) NOT NULL,
@@ -249,7 +249,7 @@ CREATE TABLE `settings` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: settings (7 rows)
+
 INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES (1, 'company_name', '\"LUFLY İNŞAAT SANAYİ VE TİCARET LİMİTED ŞİRKETİ\"', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES (2, 'brand_name', '\"LUFLY Sanitary & Ceramic Ware\"', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES (3, 'contact_email', '\"info@lufly.tr\"', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
@@ -258,7 +258,7 @@ INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES
 INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES (7, 'factory_warranty', '\"10 Years Factory Guarantee\"', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES (8, 'default_meta_description', '\"LUFLY - Premium Turkish Vitreous China Sanitary Ware, Rimless Wall-Hung Toilets, Luxury Bidets & Architectural Ceramics Manufacturer and European Exporter.\"', '2026-09-18 22:04:38', '2026-09-18 22:04:38');
 
--- table: media
+
 CREATE TABLE `media` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `uuid` char(36) DEFAULT NULL,
@@ -279,7 +279,7 @@ CREATE TABLE `media` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: media (1490 rows)
+
 INSERT INTO `media` (`id`, `uuid`, `collection`, `filename`, `original_name`, `path`, `mime_type`, `extension`, `size`, `width`, `height`, `meta`, `owner_id`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, '07f0ca7d-f0ce-4581-b426-84b4b2e5b466', 'bathroom.sanitary-ware.toilets', 'c0325557b877c9659b17d681.webp', 'image1.png', '/images/products/catalog/c0325557b877c9659b17d681.webp', 'image/webp', 'webp', 2000, 171, 226, '{\"source\": \"lufly-manager\", \"manager_product_id\": 1, \"manager_media_id\": 1, \"original_path\": \"assets/catalog/c0325557b877c9659b17d681.webp\", \"source_column\": \"D\", \"source_row\": 3, \"source_sort_order\": 1, \"source_sha256\": \"c0325557b877c9659b17d681e5a4126a13af3793685caa698a8f23e9f7a8d550\", \"sha256\": \"4fa80c30ed2e6a2116dfb673f1c9859e934e72ab0fad9578d11a4ea2a2847223\", \"caption\": \"\", \"previewable\": true}', NULL, 'active', '2026-10-23 09:44:39', '2026-10-23 09:44:39', NULL);
 INSERT INTO `media` (`id`, `uuid`, `collection`, `filename`, `original_name`, `path`, `mime_type`, `extension`, `size`, `width`, `height`, `meta`, `owner_id`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, '48a2b43f-2687-49c7-b855-ceb3a191da46', 'bathroom.sanitary-ware.toilets', '9b1fe15bdfa514f0ae3efb5ec98c63ec3907.png', 'untitled-design.png', '/images/products/uploads/9b1fe15bdfa514f0ae3efb5ec98c63ec3907.png', 'image/png', 'png', 340745, 1387, 781, '{\"source\": \"lufly-manager\", \"manager_product_id\": 2, \"manager_media_id\": 2, \"original_path\": \"uploads/9b1fe15bdfa514f0ae3efb5ec98c63ec3907.png\", \"source_column\": \"D\", \"source_row\": 4, \"source_sort_order\": 2, \"source_sha256\": \"440e5f62885148a9f6867a60e62cc67ea118631f62a697c71d6285c93b9ca9fe\", \"sha256\": \"440e5f62885148a9f6867a60e62cc67ea118631f62a697c71d6285c93b9ca9fe\", \"caption\": \"\", \"previewable\": true}', NULL, 'active', '2026-10-23 09:44:39', '2026-10-23 09:44:39', NULL);
 INSERT INTO `media` (`id`, `uuid`, `collection`, `filename`, `original_name`, `path`, `mime_type`, `extension`, `size`, `width`, `height`, `meta`, `owner_id`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (4, '75575522-0749-4544-b987-c167060f141c', 'bathroom.sanitary-ware.toilets', '940798d78a676d56721a3076.webp', 'image92.png', '/images/products/catalog/940798d78a676d56721a3076.webp', 'image/webp', 'webp', 4326, 290, 196, '{\"source\": \"lufly-manager\", \"manager_product_id\": 3, \"manager_media_id\": 4, \"original_path\": \"assets/catalog/940798d78a676d56721a3076.webp\", \"source_column\": \"E\", \"source_row\": 5, \"source_sort_order\": 4, \"source_sha256\": \"940798d78a676d56721a3076cae109299e358674f50f0999988db6385e9a616f\", \"sha256\": \"aa05a33866fe06b403bf67d893631f00cc2553e4f3237c42d393c76c43e4cdfc\", \"caption\": \"\", \"previewable\": true}', NULL, 'active', '2026-10-23 09:44:39', '2026-10-23 09:44:39', NULL);
@@ -1771,7 +1771,7 @@ INSERT INTO `media` (`id`, `uuid`, `collection`, `filename`, `original_name`, `p
 INSERT INTO `media` (`id`, `uuid`, `collection`, `filename`, `original_name`, `path`, `mime_type`, `extension`, `size`, `width`, `height`, `meta`, `owner_id`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (1780, '529ca876-ede1-4a94-9bf3-0669eb62d784', '', 'ga-00403-drawing.png', 'ga-00403-drawing.png', '/images/products/ga-00403/ga-00403-drawing.png', 'image/png', 'png', 490606, 1050, 1260, '[]', 2, 'active', '2026-11-08 08:03:49', '2026-11-08 08:03:49', NULL);
 INSERT INTO `media` (`id`, `uuid`, `collection`, `filename`, `original_name`, `path`, `mime_type`, `extension`, `size`, `width`, `height`, `meta`, `owner_id`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (1781, '9f2fe90a-0879-4cd3-9921-6a93fceb63f5', '', 'lxd-6010-hero.jpg', 'lxd-6010-hero.jpg', '/images/products/lxd-6010/lxd-6010-hero.jpg', 'image/jpeg', 'jpeg', 183915, 1280, 1196, '[]', 2, 'active', '2026-11-08 08:03:49', '2026-11-08 08:03:49', NULL);
 
--- table: activity_logs
+
 CREATE TABLE `activity_logs` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `user_id` bigint(20) DEFAULT NULL,
@@ -1783,7 +1783,7 @@ CREATE TABLE `activity_logs` (
   `created_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: activity_logs (83 rows)
+
 INSERT INTO `activity_logs` (`id`, `user_id`, `action`, `entity`, `entity_id`, `description`, `data`, `created_at`) VALUES (1, 1, 'login', 'user', '1', '', '{\"email\":\"admin@lufly.test\"}', '2026-09-18 22:05:07');
 INSERT INTO `activity_logs` (`id`, `user_id`, `action`, `entity`, `entity_id`, `description`, `data`, `created_at`) VALUES (2, 1, 'login', 'user', '1', '', '{\"email\":\"admin@lufly.test\"}', '2026-09-18 22:55:34');
 INSERT INTO `activity_logs` (`id`, `user_id`, `action`, `entity`, `entity_id`, `description`, `data`, `created_at`) VALUES (3, 1, 'create', 'announcement', '2', '', '{\"placement\":\"topbar\"}', '2026-09-18 22:55:34');
@@ -1868,7 +1868,7 @@ INSERT INTO `activity_logs` (`id`, `user_id`, `action`, `entity`, `entity_id`, `
 INSERT INTO `activity_logs` (`id`, `user_id`, `action`, `entity`, `entity_id`, `description`, `data`, `created_at`) VALUES (82, 2, 'login', 'user', '2', '', '{\"email\":\"admin@lufly.tr\"}', '2026-11-02 09:12:50');
 INSERT INTO `activity_logs` (`id`, `user_id`, `action`, `entity`, `entity_id`, `description`, `data`, `created_at`) VALUES (83, 2, 'login', 'user', '2', '', '{\"email\":\"admin@lufly.tr\"}', '2026-11-02 16:24:27');
 
--- table: audits
+
 CREATE TABLE `audits` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `user_id` bigint(20) DEFAULT NULL,
@@ -1880,7 +1880,7 @@ CREATE TABLE `audits` (
   `created_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: audits (6 rows)
+
 INSERT INTO `audits` (`id`, `user_id`, `entity`, `entity_id`, `action`, `before`, `after`, `created_at`) VALUES (1, 1, 'announcement', '2', 'create', NULL, '{\"placement\":\"topbar\",\"style\":\"warning\",\"link_url\":\"https:\\/\\/maps.google.com\\/?q=lufly\",\"is_active\":1,\"starts_at\":null,\"ends_at\":null}', '2026-09-18 22:55:34');
 INSERT INTO `audits` (`id`, `user_id`, `entity`, `entity_id`, `action`, `before`, `after`, `created_at`) VALUES (2, 1, 'announcement', '2', 'update', '{\"id\":2,\"placement\":\"topbar\",\"style\":\"warning\",\"link_url\":\"https:\\/\\/maps.google.com\\/?q=lufly\",\"is_active\":true,\"starts_at\":null,\"ends_at\":null,\"sort_order\":0,\"created_at\":\"2026-09-18 22:55:34\",\"updated_at\":\"2026-09-18 22:55:34\",\"deleted_at\":null}', '{\"placement\":\"topbar\",\"style\":\"warning\",\"link_url\":\"https:\\/\\/maps.google.com\\/?q=lufly\",\"is_active\":1,\"starts_at\":null,\"ends_at\":null}', '2026-09-18 22:56:07');
 INSERT INTO `audits` (`id`, `user_id`, `entity`, `entity_id`, `action`, `before`, `after`, `created_at`) VALUES (3, 1, 'announcement', '2', 'delete', '{\"id\":2,\"placement\":\"topbar\",\"style\":\"warning\",\"link_url\":\"https:\\/\\/maps.google.com\\/?q=lufly\",\"is_active\":true,\"starts_at\":null,\"ends_at\":null,\"sort_order\":0,\"created_at\":\"2026-09-18 22:55:34\",\"updated_at\":\"2026-09-18 22:56:07\",\"deleted_at\":null}', NULL, '2026-09-18 22:56:15');
@@ -1888,7 +1888,7 @@ INSERT INTO `audits` (`id`, `user_id`, `entity`, `entity_id`, `action`, `before`
 INSERT INTO `audits` (`id`, `user_id`, `entity`, `entity_id`, `action`, `before`, `after`, `created_at`) VALUES (5, 2, 'product', '714', 'create', NULL, '{\"model_code\":\"NEW-56244D\",\"slug\":\"new-product\",\"category_id\":110,\"collection_id\":null,\"brand_id\":null,\"status\":\"draft\",\"is_featured\":0,\"sort_order\":0}', '2026-10-31 06:47:48');
 INSERT INTO `audits` (`id`, `user_id`, `entity`, `entity_id`, `action`, `before`, `after`, `created_at`) VALUES (6, 2, 'product', '715', 'create', NULL, '{\"model_code\":\"V-0726C-2\",\"slug\":\"hand-wash-dispenser\",\"category_id\":110,\"collection_id\":null,\"brand_id\":null,\"status\":\"draft\",\"is_featured\":0,\"sort_order\":0}', '2026-10-31 06:49:43');
 
--- table: api_logs
+
 CREATE TABLE `api_logs` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `endpoint` varchar(255) NOT NULL,
@@ -1899,7 +1899,7 @@ CREATE TABLE `api_logs` (
   `created_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: api_logs (61 rows)
+
 INSERT INTO `api_logs` (`id`, `endpoint`, `method`, `status_code`, `response_time_ms`, `ip`, `created_at`) VALUES (1, '/api/products/search', 'GET', 200, 25, '127.0.0.1', NULL);
 INSERT INTO `api_logs` (`id`, `endpoint`, `method`, `status_code`, `response_time_ms`, `ip`, `created_at`) VALUES (2, '/api/products/search', 'GET', 200, 37, '127.0.0.1', NULL);
 INSERT INTO `api_logs` (`id`, `endpoint`, `method`, `status_code`, `response_time_ms`, `ip`, `created_at`) VALUES (3, '/api/products/search', 'GET', 200, 20, '127.0.0.1', NULL);
@@ -1962,7 +1962,7 @@ INSERT INTO `api_logs` (`id`, `endpoint`, `method`, `status_code`, `response_tim
 INSERT INTO `api_logs` (`id`, `endpoint`, `method`, `status_code`, `response_time_ms`, `ip`, `created_at`) VALUES (60, '/api/products/search', 'GET', 200, 46, '196.156.140.39', NULL);
 INSERT INTO `api_logs` (`id`, `endpoint`, `method`, `status_code`, `response_time_ms`, `ip`, `created_at`) VALUES (61, '/api/products/search', 'GET', 200, 72, '196.148.178.71', NULL);
 
--- table: notifications
+
 CREATE TABLE `notifications` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `user_id` bigint(20) UNSIGNED NOT NULL,
@@ -1975,9 +1975,9 @@ CREATE TABLE `notifications` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: notifications (0 rows)
 
--- table: pages
+
+
 CREATE TABLE `pages` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `slug` varchar(255) NOT NULL,
@@ -1988,9 +1988,9 @@ CREATE TABLE `pages` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: pages (0 rows)
 
--- table: page_translations
+
+
 CREATE TABLE `page_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `page_id` bigint(20) UNSIGNED NOT NULL,
@@ -1999,9 +1999,9 @@ CREATE TABLE `page_translations` (
   `content` longtext DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: page_translations (0 rows)
 
--- table: blogs
+
+
 CREATE TABLE `blogs` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `author_id` bigint(20) DEFAULT NULL,
@@ -2014,9 +2014,9 @@ CREATE TABLE `blogs` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: blogs (0 rows)
 
--- table: blog_translations
+
+
 CREATE TABLE `blog_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `blog_id` bigint(20) UNSIGNED NOT NULL,
@@ -2026,9 +2026,9 @@ CREATE TABLE `blog_translations` (
   `content` longtext DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: blog_translations (0 rows)
 
--- table: categories
+
+
 CREATE TABLE `categories` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `parent_id` bigint(20) DEFAULT NULL,
@@ -2044,7 +2044,7 @@ CREATE TABLE `categories` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: categories (112 rows)
+
 INSERT INTO `categories` (`id`, `parent_id`, `slug`, `image`, `icon`, `is_featured`, `sort_order`, `status`, `seo`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, NULL, 'bathroom', '/images/categories/001-bathroom.jpg', NULL, 1, 1, 'active', '{\"title\": \"Bathroom\"}', '2026-10-23 07:43:10', '2026-10-23 07:43:10', NULL);
 INSERT INTO `categories` (`id`, `parent_id`, `slug`, `image`, `icon`, `is_featured`, `sort_order`, `status`, `seo`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 1, 'bathroom.sanitary-ware', '/images/categories/002-bathroom-sanitary-ware.jpg', NULL, 0, 1, 'active', '{\"title\": \"Sanitary Ware\"}', '2026-10-23 07:43:10', '2026-10-23 07:43:10', NULL);
 INSERT INTO `categories` (`id`, `parent_id`, `slug`, `image`, `icon`, `is_featured`, `sort_order`, `status`, `seo`, `created_at`, `updated_at`, `deleted_at`) VALUES (3, 2, 'bathroom.sanitary-ware.toilets', '/images/categories/003-bathroom-sanitary-ware-toilets.jpg', NULL, 0, 1, 'active', '{\"title\": \"Toilets\"}', '2026-10-23 07:43:10', '2026-10-23 07:43:10', NULL);
@@ -2158,7 +2158,7 @@ INSERT INTO `categories` (`id`, `parent_id`, `slug`, `image`, `icon`, `is_featur
 INSERT INTO `categories` (`id`, `parent_id`, `slug`, `image`, `icon`, `is_featured`, `sort_order`, `status`, `seo`, `created_at`, `updated_at`, `deleted_at`) VALUES (111, 2, 'bathroom.sanitary-ware.shower-trays', '/images/categories/111-bathroom-sanitary-ware-shower-trays.jpg', NULL, 0, 8, 'active', '{\"title\": \"Shower Trays\"}', '2026-11-05 12:00:00', '2026-11-05 12:00:00', NULL);
 INSERT INTO `categories` (`id`, `parent_id`, `slug`, `image`, `icon`, `is_featured`, `sort_order`, `status`, `seo`, `created_at`, `updated_at`, `deleted_at`) VALUES (112, 2, 'bathroom.sanitary-ware.bathtubs', '/images/products/lxd-3104/lxd-3104-hero.jpg', NULL, 0, 9, 'active', '{\"title\": \"Bathtubs\"}', '2026-11-05 16:12:11', '2026-11-05 16:12:11', NULL);
 
--- table: category_translations
+
 CREATE TABLE `category_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `category_id` bigint(20) UNSIGNED NOT NULL,
@@ -2167,7 +2167,7 @@ CREATE TABLE `category_translations` (
   `description` longtext DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: category_translations (336 rows)
+
 INSERT INTO `category_translations` (`id`, `category_id`, `locale`, `name`, `description`) VALUES (1, 1, 'en', 'Bathroom', NULL);
 INSERT INTO `category_translations` (`id`, `category_id`, `locale`, `name`, `description`) VALUES (2, 2, 'en', 'Sanitary Ware', NULL);
 INSERT INTO `category_translations` (`id`, `category_id`, `locale`, `name`, `description`) VALUES (3, 3, 'en', 'Toilets', NULL);
@@ -2505,7 +2505,7 @@ INSERT INTO `category_translations` (`id`, `category_id`, `locale`, `name`, `des
 INSERT INTO `category_translations` (`id`, `category_id`, `locale`, `name`, `description`) VALUES (335, 112, 'tr', 'Küvetler', NULL);
 INSERT INTO `category_translations` (`id`, `category_id`, `locale`, `name`, `description`) VALUES (336, 112, 'cs', 'Vany', NULL);
 
--- table: brands
+
 CREATE TABLE `brands` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `name` varchar(100) NOT NULL,
@@ -2519,10 +2519,10 @@ CREATE TABLE `brands` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: brands (1 rows)
+
 INSERT INTO `brands` (`id`, `name`, `slug`, `logo`, `country`, `website`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 'LUFLY', 'lufly', '/images/logo.png', 'Turkey', 'https://www.lufly.tr', 'active', '2026-09-19 22:06:59', '2026-09-19 22:06:59', NULL);
 
--- table: collections
+
 CREATE TABLE `collections` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `slug` varchar(255) NOT NULL,
@@ -2534,12 +2534,12 @@ CREATE TABLE `collections` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: collections (3 rows)
+
 INSERT INTO `collections` (`id`, `slug`, `image`, `status`, `sort_order`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 'signature', NULL, 'active', 1, '2026-10-30 14:57:30', '2026-10-30 14:57:30', NULL);
 INSERT INTO `collections` (`id`, `slug`, `image`, `status`, `sort_order`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 'elite', NULL, 'active', 2, '2026-10-30 14:57:30', '2026-10-30 14:57:30', NULL);
 INSERT INTO `collections` (`id`, `slug`, `image`, `status`, `sort_order`, `created_at`, `updated_at`, `deleted_at`) VALUES (3, 'luxury', NULL, 'active', 3, '2026-10-30 14:57:30', '2026-10-30 14:57:30', NULL);
 
--- table: collection_translations
+
 CREATE TABLE `collection_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `collection_id` bigint(20) UNSIGNED NOT NULL,
@@ -2548,7 +2548,7 @@ CREATE TABLE `collection_translations` (
   `description` longtext DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: collection_translations (9 rows)
+
 INSERT INTO `collection_translations` (`id`, `collection_id`, `locale`, `name`, `description`) VALUES (1, 1, 'en', 'Signature', NULL);
 INSERT INTO `collection_translations` (`id`, `collection_id`, `locale`, `name`, `description`) VALUES (2, 1, 'tr', 'Signature', NULL);
 INSERT INTO `collection_translations` (`id`, `collection_id`, `locale`, `name`, `description`) VALUES (3, 1, 'cs', 'Signature', NULL);
@@ -2559,7 +2559,7 @@ INSERT INTO `collection_translations` (`id`, `collection_id`, `locale`, `name`, 
 INSERT INTO `collection_translations` (`id`, `collection_id`, `locale`, `name`, `description`) VALUES (8, 3, 'tr', 'Lüks', NULL);
 INSERT INTO `collection_translations` (`id`, `collection_id`, `locale`, `name`, `description`) VALUES (9, 3, 'cs', 'Luxury', NULL);
 
--- table: products
+
 CREATE TABLE `products` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `model_code` varchar(100) DEFAULT NULL,
@@ -2576,7 +2576,7 @@ CREATE TABLE `products` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: products (715 rows)
+
 INSERT INTO `products` (`id`, `model_code`, `slug`, `category_id`, `collection_id`, `brand_id`, `status`, `is_featured`, `sort_order`, `created_at`, `updated_at`, `deleted_at`, `is_new`) VALUES (1, '1520-015', '1520-015', 3, NULL, 1, 'active', 0, 1, '2026-10-18 06:05:58', '2026-10-18 13:28:57', NULL, 0);
 INSERT INTO `products` (`id`, `model_code`, `slug`, `category_id`, `collection_id`, `brand_id`, `status`, `is_featured`, `sort_order`, `created_at`, `updated_at`, `deleted_at`, `is_new`) VALUES (2, '1685-015', '1685-015', 3, NULL, 1, 'active', 0, 2, '2026-10-18 06:05:58', '2026-10-21 06:37:45', NULL, 0);
 INSERT INTO `products` (`id`, `model_code`, `slug`, `category_id`, `collection_id`, `brand_id`, `status`, `is_featured`, `sort_order`, `created_at`, `updated_at`, `deleted_at`, `is_new`) VALUES (3, '1520-2030', '1520-2030', 3, NULL, 1, 'active', 0, 3, '2026-10-18 06:05:58', '2026-10-19 11:07:53', NULL, 0);
@@ -3293,7 +3293,7 @@ INSERT INTO `products` (`id`, `model_code`, `slug`, `category_id`, `collection_i
 INSERT INTO `products` (`id`, `model_code`, `slug`, `category_id`, `collection_id`, `brand_id`, `status`, `is_featured`, `sort_order`, `created_at`, `updated_at`, `deleted_at`, `is_new`) VALUES (714, 'V-0726C', 'v-0726c', 110, NULL, 1, 'active', 1, 714, '2026-10-31 06:47:48', '2026-11-05 13:00:00', NULL, 1);
 INSERT INTO `products` (`id`, `model_code`, `slug`, `category_id`, `collection_id`, `brand_id`, `status`, `is_featured`, `sort_order`, `created_at`, `updated_at`, `deleted_at`, `is_new`) VALUES (715, 'V-0726C-2', 'hand-wash-dispenser', 110, NULL, NULL, 'draft', 0, 0, '2026-10-31 06:49:43', '2026-11-05 13:00:00', NULL, 0);
 
--- table: product_translations
+
 CREATE TABLE `product_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -3303,7 +3303,7 @@ CREATE TABLE `product_translations` (
   `description` longtext DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_translations (2143 rows)
+
 INSERT INTO `product_translations` (`id`, `product_id`, `locale`, `name`, `short_description`, `description`) VALUES (1, 1, 'en', '', NULL, NULL);
 INSERT INTO `product_translations` (`id`, `product_id`, `locale`, `name`, `short_description`, `description`) VALUES (2, 2, 'en', 'Toilet seat', 'Toilet seat, slim, soft-closing, UF, Finish: white, A thin and delicate slim type toilet seat, Round Shape.', 'Toilet seat, slim, soft-closing, UF, Finish: white, A thin and delicate slim type toilet seat, Round Shape.');
 INSERT INTO `product_translations` (`id`, `product_id`, `locale`, `name`, `short_description`, `description`) VALUES (3, 3, 'en', 'Floor-Standing Washdown Water Closet', 'Floor-Standing Washdown Water Closet, P-Trap, manufactured from high-quality vitreous china with smooth glazed finish, complete with matching cistern, seat & cover, flushing mechanism, inlet/outlet fittings and fixing accessories.', 'Floor-Standing Washdown Water Closet, P-Trap, manufactured from high-quality vitreous china with smooth glazed finish, complete with matching cistern, seat & cover, flushing mechanism, inlet/outlet fittings and fixing accessories.\n\nVerified drawing dimensions:\nLength: 700 mm\nWidth: 370 mm\nHeight: 855 mm');
@@ -5448,7 +5448,7 @@ INSERT INTO `product_translations` (`id`, `product_id`, `locale`, `name`, `short
 INSERT INTO `product_translations` (`id`, `product_id`, `locale`, `name`, `short_description`, `description`) VALUES (2201, 714, 'tr', 'El Yıkama Sabunluk Bataryası', 'El Yıkama Sabunluk Bataryası — tezgâh üstü, basmalı, 48 mm gövde, 185 mm yükseklik, pirinç gövde ve AISI 304 paslanmaz çelik, Krom kaplama', 'El Yıkama Sabunluk Bataryası — Tezgâh Üstü, Sabunluk, Basmalı, pirinç ham bakır gövde ve AISI 304 paslanmaz çelik, Yüzey: Krom, Çap: 48 mm [4,8 cm], Ağırlık: 2 kg, Maksimum 43 mm [4,3 cm] montaj kalınlığı, 60 mm taban flanşı, 185 mm toplam yükseklik, tabandan itibaren 150 mm gövde yüksekliği, gövde lavaboya doğal el pozisyonu için 60° eğimli. İnce krom butonlu basmalı pompa ve işlenmiş sabun çıkışı; tavsiye edilen maksimum 40.000 cP sabun viskozitesi, sıvı sabun ve el yıkama jelleri için uygundur. Parlak başlıkta LUFLY markası ton üzerine ton kazınmıştır.\n\nDoğrulanmış çizim ölçüleri:\nGövde çapı: 48 mm\nTaban flanş çapı: 60 mm\nToplam yükseklik: 185 mm\nTabandan gövde yüksekliği: 150 mm\nMaksimum montaj kalınlığı: 43 mm\nAğırlık: 2 kg');
 INSERT INTO `product_translations` (`id`, `product_id`, `locale`, `name`, `short_description`, `description`) VALUES (2202, 714, 'cs', 'Dávkovač mýdla', 'Dávkovač mýdla — na desku, tlačný, tělo 48 mm, výška 185 mm, mosazné tělo a nerez AISI 304, povrch Chrom', 'Dávkovač mýdla — na desku, dávkovač mýdla, tlačný, mosazné tělo ze surové mědi a nerez AISI 304, povrch: Chrom, průměr: 48 mm [4,8 cm], hmotnost: 2 kg, maximální tloušťka montáže 43 mm [4,3 cm], základní příruba 60 mm, celková výška 185 mm, výška těla nad základnou 150 mm, tělo skloněné o 60° pro přirozenou polohu ruky nad umyvadlem. Tlačná pumpa se štíhlým chromovým ovladačem a opracovaným vývodem mýdla; doporučená maximální viskozita mýdla 40 000 cP, vhodné pro tekuté mýdlo a gely na mytí rukou. Na leštěném víku je značka LUFLY vyrytá tón v tónu.\n\nOvěřené rozměry z výkresu:\nPrůměr těla: 48 mm\nPrůměr základní příruby: 60 mm\nCelková výška: 185 mm\nVýška těla nad základnou: 150 mm\nMaximální tloušťka montáže: 43 mm\nHmotnost: 2 kg');
 
--- table: product_variants
+
 CREATE TABLE `product_variants` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -5463,7 +5463,7 @@ CREATE TABLE `product_variants` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_variants (712 rows)
+
 INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `variant_name`, `price`, `stock_status`, `sort_order`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, 1, '1520-015', NULL, 0, 'in_stock', 1, 'active', '2026-10-23 09:44:39', '2026-10-23 09:44:39', NULL);
 INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `variant_name`, `price`, `stock_status`, `sort_order`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (2, 2, '1685-015', NULL, 0, 'in_stock', 1, 'active', '2026-10-23 09:44:39', '2026-10-23 09:44:39', NULL);
 INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `variant_name`, `price`, `stock_status`, `sort_order`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (3, 3, '1520-2030', NULL, 0, 'in_stock', 1, 'active', '2026-10-23 09:44:39', '2026-10-23 09:44:39', NULL);
@@ -6177,7 +6177,7 @@ INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `variant_name`, `pric
 INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `variant_name`, `price`, `stock_status`, `sort_order`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (711, 714, 'V-0726C', NULL, 0, 'in_stock', 1, 'active', '2026-10-31 06:47:48', '2026-11-05 13:00:00', NULL);
 INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `variant_name`, `price`, `stock_status`, `sort_order`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES (712, 715, 'V-0726C-2', NULL, 0, 'in_stock', 1, 'active', '2026-10-31 06:49:43', '2026-10-31 06:49:43', NULL);
 
--- table: attributes
+
 CREATE TABLE `attributes` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `code` varchar(100) NOT NULL,
@@ -6190,9 +6190,9 @@ CREATE TABLE `attributes` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: attributes (0 rows)
 
--- table: attribute_options
+
+
 CREATE TABLE `attribute_options` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `attribute_id` bigint(20) UNSIGNED NOT NULL,
@@ -6203,9 +6203,9 @@ CREATE TABLE `attribute_options` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: attribute_options (0 rows)
 
--- table: product_attribute_values
+
+
 CREATE TABLE `product_attribute_values` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -6215,9 +6215,9 @@ CREATE TABLE `product_attribute_values` (
   `custom_value` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_attribute_values (0 rows)
 
--- table: product_specifications
+
+
 CREATE TABLE `product_specifications` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -6230,7 +6230,7 @@ CREATE TABLE `product_specifications` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_specifications (2469 rows)
+
 INSERT INTO `product_specifications` (`id`, `product_id`, `variant_id`, `spec_key`, `spec_value`, `unit`, `sort_order`, `created_at`, `updated_at`) VALUES (1, 683, NULL, 'Drawing: Overall height', '170 mm', NULL, 1, '2026-10-24 00:00:00', '2026-10-24 00:00:00');
 INSERT INTO `product_specifications` (`id`, `product_id`, `variant_id`, `spec_key`, `spec_value`, `unit`, `sort_order`, `created_at`, `updated_at`) VALUES (2, 683, NULL, 'Drawing: Spout side height', '165 mm', NULL, 2, '2026-10-24 00:00:00', '2026-10-24 00:00:00');
 INSERT INTO `product_specifications` (`id`, `product_id`, `variant_id`, `spec_key`, `spec_value`, `unit`, `sort_order`, `created_at`, `updated_at`) VALUES (3, 683, NULL, 'Drawing: Body height', '130 mm', NULL, 3, '2026-10-24 00:00:00', '2026-10-24 00:00:00');
@@ -8701,7 +8701,7 @@ INSERT INTO `product_specifications` (`id`, `product_id`, `variant_id`, `spec_ke
 INSERT INTO `product_specifications` (`id`, `product_id`, `variant_id`, `spec_key`, `spec_value`, `unit`, `sort_order`, `created_at`, `updated_at`) VALUES (2510, 714, NULL, 'Body angle', '60°', NULL, 11, '2026-11-05 13:00:00', '2026-11-05 13:00:00');
 INSERT INTO `product_specifications` (`id`, `product_id`, `variant_id`, `spec_key`, `spec_value`, `unit`, `sort_order`, `created_at`, `updated_at`) VALUES (2511, 714, NULL, 'Weight', '2 kg', NULL, 12, '2026-11-05 13:00:00', '2026-11-05 13:00:00');
 
--- table: product_specification_translations
+
 CREATE TABLE `product_specification_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `specification_id` bigint(20) UNSIGNED NOT NULL,
@@ -8710,7 +8710,7 @@ CREATE TABLE `product_specification_translations` (
   `spec_value` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_specification_translations (7407 rows)
+
 INSERT INTO `product_specification_translations` (`id`, `specification_id`, `locale`, `spec_key`, `spec_value`) VALUES (1, 1, 'en', 'Drawing: Overall height', '170 mm');
 INSERT INTO `product_specification_translations` (`id`, `specification_id`, `locale`, `spec_key`, `spec_value`) VALUES (2, 1, 'tr', 'Teknik Çizim: Toplam yükseklik', '170 mm');
 INSERT INTO `product_specification_translations` (`id`, `specification_id`, `locale`, `spec_key`, `spec_value`) VALUES (3, 1, 'cs', 'Výkres: Celková výška', '170 mm');
@@ -16119,7 +16119,7 @@ INSERT INTO `product_specification_translations` (`id`, `specification_id`, `loc
 INSERT INTO `product_specification_translations` (`id`, `specification_id`, `locale`, `spec_key`, `spec_value`) VALUES (7434, 2511, 'tr', 'Ağırlık', '2 kg');
 INSERT INTO `product_specification_translations` (`id`, `specification_id`, `locale`, `spec_key`, `spec_value`) VALUES (7435, 2511, 'cs', 'Hmotnost', '2 kg');
 
--- table: product_feature_presets
+
 CREATE TABLE `product_feature_presets` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `preset_key` varchar(80) NOT NULL,
@@ -16131,7 +16131,7 @@ CREATE TABLE `product_feature_presets` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_feature_presets (20 rows)
+
 INSERT INTO `product_feature_presets` (`id`, `preset_key`, `icon_key`, `category_hint`, `sort_order`, `is_active`, `created_at`, `updated_at`) VALUES (1, 'dimensions', 'dimensions', NULL, 1, 1, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 INSERT INTO `product_feature_presets` (`id`, `preset_key`, `icon_key`, `category_hint`, `sort_order`, `is_active`, `created_at`, `updated_at`) VALUES (2, 'material', 'material', NULL, 2, 1, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 INSERT INTO `product_feature_presets` (`id`, `preset_key`, `icon_key`, `category_hint`, `sort_order`, `is_active`, `created_at`, `updated_at`) VALUES (3, 'finish', 'finish', NULL, 3, 1, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
@@ -16153,7 +16153,7 @@ INSERT INTO `product_feature_presets` (`id`, `preset_key`, `icon_key`, `category
 INSERT INTO `product_feature_presets` (`id`, `preset_key`, `icon_key`, `category_hint`, `sort_order`, `is_active`, `created_at`, `updated_at`) VALUES (19, 'standard', 'certification', NULL, 19, 1, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 INSERT INTO `product_feature_presets` (`id`, `preset_key`, `icon_key`, `category_hint`, `sort_order`, `is_active`, `created_at`, `updated_at`) VALUES (20, 'warranty', 'warranty', NULL, 20, 1, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 
--- table: product_feature_preset_translations
+
 CREATE TABLE `product_feature_preset_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `preset_id` bigint(20) UNSIGNED NOT NULL,
@@ -16162,7 +16162,7 @@ CREATE TABLE `product_feature_preset_translations` (
   `placeholder_value` varchar(160) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_feature_preset_translations (60 rows)
+
 INSERT INTO `product_feature_preset_translations` (`id`, `preset_id`, `locale`, `label`, `placeholder_value`) VALUES (1, 1, 'en', 'Dimensions', '520 × 360 × 350 mm');
 INSERT INTO `product_feature_preset_translations` (`id`, `preset_id`, `locale`, `label`, `placeholder_value`) VALUES (2, 1, 'tr', 'Ölçüler', '520 × 360 × 350 mm');
 INSERT INTO `product_feature_preset_translations` (`id`, `preset_id`, `locale`, `label`, `placeholder_value`) VALUES (3, 1, 'cs', 'Rozměry', '520 × 360 × 350 mm');
@@ -16224,7 +16224,7 @@ INSERT INTO `product_feature_preset_translations` (`id`, `preset_id`, `locale`, 
 INSERT INTO `product_feature_preset_translations` (`id`, `preset_id`, `locale`, `label`, `placeholder_value`) VALUES (59, 20, 'tr', 'Garanti', '10 Yıl Üretici Garantisi');
 INSERT INTO `product_feature_preset_translations` (`id`, `preset_id`, `locale`, `label`, `placeholder_value`) VALUES (60, 20, 'cs', 'Záruka', '10letá výrobní záruka');
 
--- table: product_card_features
+
 CREATE TABLE `product_card_features` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -16235,7 +16235,7 @@ CREATE TABLE `product_card_features` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_card_features (3721 rows)
+
 INSERT INTO `product_card_features` (`id`, `product_id`, `preset_id`, `icon_key`, `sort_order`, `created_at`, `updated_at`) VALUES (1, 1, 2, 'material', 1, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 INSERT INTO `product_card_features` (`id`, `product_id`, `preset_id`, `icon_key`, `sort_order`, `created_at`, `updated_at`) VALUES (2, 1, 3, 'finish', 2, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 INSERT INTO `product_card_features` (`id`, `product_id`, `preset_id`, `icon_key`, `sort_order`, `created_at`, `updated_at`) VALUES (3, 1, 4, 'installation', 3, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
@@ -19958,7 +19958,7 @@ INSERT INTO `product_card_features` (`id`, `product_id`, `preset_id`, `icon_key`
 INSERT INTO `product_card_features` (`id`, `product_id`, `preset_id`, `icon_key`, `sort_order`, `created_at`, `updated_at`) VALUES (3804, 714, 20, 'warranty', 5, '2026-11-05 13:00:00', '2026-11-05 13:00:00');
 INSERT INTO `product_card_features` (`id`, `product_id`, `preset_id`, `icon_key`, `sort_order`, `created_at`, `updated_at`) VALUES (3805, 714, 19, 'certification', 6, '2026-11-05 13:00:00', '2026-11-05 13:00:00');
 
--- table: product_card_feature_translations
+
 CREATE TABLE `product_card_feature_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `feature_id` bigint(20) UNSIGNED NOT NULL,
@@ -19967,7 +19967,7 @@ CREATE TABLE `product_card_feature_translations` (
   `feature_value` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_card_feature_translations (11163 rows)
+
 INSERT INTO `product_card_feature_translations` (`id`, `feature_id`, `locale`, `label`, `feature_value`) VALUES (1, 1, 'en', 'Material', 'Vitreous China');
 INSERT INTO `product_card_feature_translations` (`id`, `feature_id`, `locale`, `label`, `feature_value`) VALUES (2, 1, 'tr', 'Malzeme', 'Vitrifiye Seramik');
 INSERT INTO `product_card_feature_translations` (`id`, `feature_id`, `locale`, `label`, `feature_value`) VALUES (3, 1, 'cs', 'Materiál', 'Sanitární keramika');
@@ -31132,7 +31132,7 @@ INSERT INTO `product_card_feature_translations` (`id`, `feature_id`, `locale`, `
 INSERT INTO `product_card_feature_translations` (`id`, `feature_id`, `locale`, `label`, `feature_value`) VALUES (11316, 3805, 'tr', 'Sabun Viskozitesi', 'Maks. 40.000 cP');
 INSERT INTO `product_card_feature_translations` (`id`, `feature_id`, `locale`, `label`, `feature_value`) VALUES (11317, 3805, 'cs', 'Viskozita mýdla', 'Max 40 000 cP');
 
--- table: product_dimensions
+
 CREATE TABLE `product_dimensions` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -31145,10 +31145,10 @@ CREATE TABLE `product_dimensions` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_dimensions (1 rows)
+
 INSERT INTO `product_dimensions` (`id`, `product_id`, `variant_id`, `width_mm`, `height_mm`, `depth_mm`, `weight_kg`, `created_at`, `updated_at`) VALUES (1, 714, NULL, 48, 185, 48, 2, '2026-11-05 13:00:00', '2026-11-05 13:00:00');
 
--- table: product_media
+
 CREATE TABLE `product_media` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -31161,7 +31161,7 @@ CREATE TABLE `product_media` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_media (1490 rows)
+
 INSERT INTO `product_media` (`id`, `product_id`, `variant_id`, `media_id`, `type`, `sort_order`, `is_primary`, `created_at`, `updated_at`) VALUES (1, 1, NULL, 1, 'gallery', 1, 1, '2026-10-23 09:44:39', '2026-10-23 09:44:39');
 INSERT INTO `product_media` (`id`, `product_id`, `variant_id`, `media_id`, `type`, `sort_order`, `is_primary`, `created_at`, `updated_at`) VALUES (2, 2, NULL, 2, 'gallery', 1, 1, '2026-10-23 09:44:39', '2026-10-23 09:44:39');
 INSERT INTO `product_media` (`id`, `product_id`, `variant_id`, `media_id`, `type`, `sort_order`, `is_primary`, `created_at`, `updated_at`) VALUES (4, 3, NULL, 4, 'drawing', 2, 0, '2026-10-23 09:44:39', '2026-10-23 09:44:39');
@@ -32653,7 +32653,7 @@ INSERT INTO `product_media` (`id`, `product_id`, `variant_id`, `media_id`, `type
 INSERT INTO `product_media` (`id`, `product_id`, `variant_id`, `media_id`, `type`, `sort_order`, `is_primary`, `created_at`, `updated_at`) VALUES (1771, 547, NULL, 1780, 'drawing', 0, 0, '2026-11-08 08:03:49', '2026-11-08 08:03:49');
 INSERT INTO `product_media` (`id`, `product_id`, `variant_id`, `media_id`, `type`, `sort_order`, `is_primary`, `created_at`, `updated_at`) VALUES (1772, 526, NULL, 1781, 'main', 0, 1, '2026-11-08 08:03:49', '2026-11-08 08:03:49');
 
--- table: product_documents
+
 CREATE TABLE `product_documents` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -32666,9 +32666,9 @@ CREATE TABLE `product_documents` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_documents (0 rows)
 
--- table: product_relations
+
+
 CREATE TABLE `product_relations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -32676,7 +32676,7 @@ CREATE TABLE `product_relations` (
   `relation_type` varchar(50) NOT NULL DEFAULT 'related'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_relations (249 rows)
+
 INSERT INTO `product_relations` (`id`, `product_id`, `related_product_id`, `relation_type`) VALUES (736, 129, 130, 'color_variant');
 INSERT INTO `product_relations` (`id`, `product_id`, `related_product_id`, `relation_type`) VALUES (737, 154, 155, 'color_variant');
 INSERT INTO `product_relations` (`id`, `product_id`, `related_product_id`, `relation_type`) VALUES (738, 142, 144, 'color_variant');
@@ -32927,7 +32927,7 @@ INSERT INTO `product_relations` (`id`, `product_id`, `related_product_id`, `rela
 INSERT INTO `product_relations` (`id`, `product_id`, `related_product_id`, `relation_type`) VALUES (983, 713, 393, 'color_variant');
 INSERT INTO `product_relations` (`id`, `product_id`, `related_product_id`, `relation_type`) VALUES (984, 715, 714, 'color_variant');
 
--- table: seo_meta
+
 CREATE TABLE `seo_meta` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
@@ -32941,7 +32941,7 @@ CREATE TABLE `seo_meta` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: seo_meta (2136 rows)
+
 INSERT INTO `seo_meta` (`id`, `product_id`, `locale`, `meta_title`, `meta_description`, `og_title`, `og_description`, `canonical_url`, `created_at`, `updated_at`) VALUES (1, 1, 'en', 'Name not provided | LUFLY', NULL, NULL, NULL, NULL, '2026-10-23 09:44:39', '2026-10-28 12:00:00');
 INSERT INTO `seo_meta` (`id`, `product_id`, `locale`, `meta_title`, `meta_description`, `og_title`, `og_description`, `canonical_url`, `created_at`, `updated_at`) VALUES (2, 2, 'en', 'Toilet seat | LUFLY', 'Toilet seat, slim, soft-closing, UF, Finish: white, A thin and delicate slim type toilet seat, Round Shape.', NULL, NULL, NULL, '2026-10-23 09:44:39', '2026-10-28 12:00:00');
 INSERT INTO `seo_meta` (`id`, `product_id`, `locale`, `meta_title`, `meta_description`, `og_title`, `og_description`, `canonical_url`, `created_at`, `updated_at`) VALUES (3, 3, 'en', 'Floor-Standing Washdown Water Closet | LUFLY', 'Floor-Standing Washdown Water Closet, P-Trap, manufactured from high-quality vitreous china with smooth glazed finish, complete with matching cistern, seat & cover, flushing mechanism, inlet/outlet fittings and fixing accessories.', NULL, NULL, NULL, '2026-10-23 09:44:39', '2026-10-28 12:00:00');
@@ -35079,14 +35079,14 @@ INSERT INTO `seo_meta` (`id`, `product_id`, `locale`, `meta_title`, `meta_descri
 INSERT INTO `seo_meta` (`id`, `product_id`, `locale`, `meta_title`, `meta_description`, `og_title`, `og_description`, `canonical_url`, `created_at`, `updated_at`) VALUES (2135, 712, 'tr', 'Paslanmaz Çelik İçme Suyu Sebili | LUFLY', 'Paslanmaz Çelik İçme Suyu Sebili, AISI 304 paslanmaz çelik, mat yüzey, solo (bağımsız duran), soğutucu gaz R600, soğutma gücü:58W/70W. çalışma gerilimi: 220V/50Hz. soğuk su kapasitesi: 4.5-5.5L/h. soğuk su çıkış sıcaklığı: 8-15℃…', NULL, NULL, NULL, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 INSERT INTO `seo_meta` (`id`, `product_id`, `locale`, `meta_title`, `meta_description`, `og_title`, `og_description`, `canonical_url`, `created_at`, `updated_at`) VALUES (2136, 712, 'cs', 'Nerezová pítková fontána | LUFLY', 'Nerezová pítková fontána, nerezová ocel AISI 304, matný povrch, volně stojící, chladivo R600, chladicí příkon:58W/70W. provozní napětí: 220V/50Hz. chladicí výkon vody: 4.5-5.5L/h. výstupní teplota chlazené vody: 8-15℃ Filtr…', NULL, NULL, NULL, '2026-10-28 12:00:00', '2026-10-28 12:00:00');
 
--- table: product_search_keywords
+
 CREATE TABLE `product_search_keywords` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED NOT NULL,
   `keyword` varchar(150) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_search_keywords (8901 rows)
+
 INSERT INTO `product_search_keywords` (`id`, `product_id`, `keyword`) VALUES (1, 1, 'lufly');
 INSERT INTO `product_search_keywords` (`id`, `product_id`, `keyword`) VALUES (2, 1, '1520-015');
 INSERT INTO `product_search_keywords` (`id`, `product_id`, `keyword`) VALUES (3, 1, 'bathroom');
@@ -43989,7 +43989,7 @@ INSERT INTO `product_search_keywords` (`id`, `product_id`, `keyword`) VALUES (90
 INSERT INTO `product_search_keywords` (`id`, `product_id`, `keyword`) VALUES (9012, 714, 'accessories');
 INSERT INTO `product_search_keywords` (`id`, `product_id`, `keyword`) VALUES (9013, 714, 'soap-dispenser');
 
--- table: product_import_logs
+
 CREATE TABLE `product_import_logs` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `product_id` bigint(20) UNSIGNED DEFAULT NULL,
@@ -44002,7 +44002,7 @@ CREATE TABLE `product_import_logs` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: product_import_logs (712 rows)
+
 INSERT INTO `product_import_logs` (`id`, `product_id`, `source_file`, `source_page`, `detected_sku`, `status`, `raw_data`, `created_at`, `updated_at`) VALUES (1, 1, 'AB229200_part1.xlsx', 3, '1520-015', 'imported', '{\"manager_id\": 1, \"slug\": \"1520-015\", \"model_code\": \"1520-015\", \"sku\": \"1520-015\", \"name\": \"1520-015\", \"category\": \"bathroom\", \"status\": \"active\", \"locale\": \"en\", \"description\": \"\", \"notes\": \"\", \"source_file\": \"AB229200_part1.xlsx\", \"source_row\": 3, \"source_extra\": \"{}\", \"manager_status\": \"Running\", \"archived\": 0, \"verified\": 1, \"version\": 8, \"brand\": \"lufly\", \"created_at\": \"2026-10-18 06:05:58\", \"updated_at\": \"2026-10-18T13:28:57+00:00\", \"import_source\": \"lufly_catalog.sql\", \"specifications\": [], \"images\": [{\"manager_id\": 1, \"path\": \"/images/products/catalog/c0325557b877c9659b17d681.webp\", \"source_path\": \"assets/catalog/c0325557b877c9659b17d681.webp\", \"original_name\": \"image1.png\", \"type\": \"gallery\", \"available\": true, \"previewable\": true, \"mime_type\": \"image/webp\", \"extension\": \"webp\", \"size\": 2000, \"width\": 171, \"height\": 226, \"sha256\": \"4fa80c30ed2e6a2116dfb673f1c9859e934e72ab0fad9578d11a4ea2a2847223\", \"source_sha256\": \"c0325557b877c9659b17d681e5a4126a13af3793685caa698a8f23e9f7a8d550\", \"source_column\": \"D\", \"source_row\": 3, \"source_sort_order\": 1, \"caption\": \"\"}], \"category_updated_at\": \"2026-10-20 14:22:27\"}', '2026-10-23 09:44:39', '2026-10-23 09:44:39');
 INSERT INTO `product_import_logs` (`id`, `product_id`, `source_file`, `source_page`, `detected_sku`, `status`, `raw_data`, `created_at`, `updated_at`) VALUES (2, 2, 'AB229200_part1.xlsx', 4, '1685-015', 'imported', '{\"manager_id\": 2, \"slug\": \"1685-015\", \"model_code\": \"1685-015\", \"sku\": \"1685-015\", \"name\": \"1685-015\", \"category\": \"bathroom\", \"status\": \"active\", \"locale\": \"en\", \"description\": \"Toilet seat, slim, soft-closing, UF, Finish: white, A thin and delicate slim type toilet seat, Round Shape.\", \"notes\": \"\", \"source_file\": \"AB229200_part1.xlsx\", \"source_row\": 4, \"source_extra\": \"{}\", \"manager_status\": \"Running\", \"archived\": 0, \"verified\": 0, \"version\": 7, \"brand\": \"lufly\", \"created_at\": \"2026-10-18 06:05:58\", \"updated_at\": \"2026-10-21T06:37:45+00:00\", \"import_source\": \"lufly_catalog.sql\", \"specifications\": [], \"images\": [{\"manager_id\": 2, \"path\": \"/images/products/uploads/9b1fe15bdfa514f0ae3efb5ec98c63ec3907.png\", \"source_path\": \"uploads/9b1fe15bdfa514f0ae3efb5ec98c63ec3907.png\", \"original_name\": \"untitled-design.png\", \"type\": \"gallery\", \"available\": true, \"previewable\": true, \"mime_type\": \"image/png\", \"extension\": \"png\", \"size\": 340745, \"width\": 1387, \"height\": 781, \"sha256\": \"440e5f62885148a9f6867a60e62cc67ea118631f62a697c71d6285c93b9ca9fe\", \"source_sha256\": \"440e5f62885148a9f6867a60e62cc67ea118631f62a697c71d6285c93b9ca9fe\", \"source_column\": \"D\", \"source_row\": 4, \"source_sort_order\": 2, \"caption\": \"\"}], \"category_updated_at\": \"2026-10-20 14:22:27\"}', '2026-10-23 09:44:39', '2026-10-23 09:44:39');
 INSERT INTO `product_import_logs` (`id`, `product_id`, `source_file`, `source_page`, `detected_sku`, `status`, `raw_data`, `created_at`, `updated_at`) VALUES (3, 3, 'AB229200_part1.xlsx', 5, '1520-2030', 'imported', '{\"manager_id\": 3, \"slug\": \"1520-2030\", \"model_code\": \"1520-2030\", \"sku\": \"1520-2030\", \"name\": \"1520-2030\", \"category\": \"bathroom\", \"status\": \"active\", \"locale\": \"en\", \"description\": \"Floor-Standing Washdown Water Closet, P-Trap 180 mm, manufactured from high-quality vitreous china with smooth glazed finish, complete with matching cistern, seat & cover, flushing mechanism, inlet/outlet fittings and fixing accessories. Overall size: 700×370×855mm.\", \"notes\": \"\", \"source_file\": \"AB229200_part1.xlsx\", \"source_row\": 5, \"source_extra\": \"{}\", \"manager_status\": \"Running\", \"archived\": 0, \"verified\": 1, \"version\": 2, \"brand\": \"lufly\", \"created_at\": \"2026-10-18 06:05:58\", \"updated_at\": \"2026-10-19T11:07:53+00:00\", \"import_source\": \"lufly_catalog.sql\", \"specifications\": [], \"images\": [{\"manager_id\": 3, \"path\": \"/images/products/catalog/ffa228c3e6b75331be204042.webp\", \"source_path\": \"assets/catalog/ffa228c3e6b75331be204042.webp\", \"original_name\": \"image13.png\", \"type\": \"gallery\", \"available\": true, \"previewable\": true, \"mime_type\": \"image/webp\", \"extension\": \"webp\", \"size\": 2252, \"width\": 181, \"height\": 227, \"sha256\": \"1804e52360b9fbffb63c2846dd79b38600796e2243f27d6b56db9f1227687af5\", \"source_sha256\": \"ffa228c3e6b75331be2040427c69d4ebc6e02579d62901c233aff108aff177e7\", \"source_column\": \"D\", \"source_row\": 5, \"source_sort_order\": 3, \"caption\": \"\"}, {\"manager_id\": 4, \"path\": \"/images/products/catalog/940798d78a676d56721a3076.webp\", \"source_path\": \"assets/catalog/940798d78a676d56721a3076.webp\", \"original_name\": \"image92.png\", \"type\": \"drawing\", \"available\": true, \"previewable\": true, \"mime_type\": \"image/webp\", \"extension\": \"webp\", \"size\": 4326, \"width\": 290, \"height\": 196, \"sha256\": \"aa05a33866fe06b403bf67d893631f00cc2553e4f3237c42d393c76c43e4cdfc\", \"source_sha256\": \"940798d78a676d56721a3076cae109299e358674f50f0999988db6385e9a616f\", \"source_column\": \"E\", \"source_row\": 5, \"source_sort_order\": 4, \"caption\": \"\"}], \"category_updated_at\": \"2026-10-20 14:22:27\"}', '2026-10-23 09:44:39', '2026-10-23 09:44:39');
@@ -44716,7 +44716,7 @@ INSERT INTO `product_import_logs` (`id`, `product_id`, `source_file`, `source_pa
 INSERT INTO `product_import_logs` (`id`, `product_id`, `source_file`, `source_page`, `detected_sku`, `status`, `raw_data`, `created_at`, `updated_at`) VALUES (711, 711, 'AB229200_part6.xlsx', 124, '5000-FR03', 'imported', '{\"manager_id\": 714, \"slug\": \"5000-fr03\", \"model_code\": \"5000-FR03\", \"sku\": \"5000-FR03\", \"name\": \"5000-FR03\", \"category\": \"drinking-fountains\", \"status\": \"active\", \"locale\": \"en\", \"description\": \"Drinking Fountain, Stainless Steel#304, Matt Finish, Free Standing, Refrigerant R600, Cooling power:58W/70W.\\nWorking voltage: 220V/50Hz.\\nCooling water capacity: 4.5-5.5L/h.\\nRefrigeration outlet temperature: 8-15℃\\nFilter: Optional.\\nThickness: SS304/1.5mm /2.0mm/5.0m m\", \"notes\": \"\", \"source_file\": \"AB229200_part6.xlsx\", \"source_row\": 124, \"source_extra\": \"{}\", \"manager_status\": \"Running\", \"archived\": 0, \"verified\": 1, \"version\": 2, \"brand\": \"lufly\", \"created_at\": \"2026-10-18 06:05:58\", \"updated_at\": \"2026-10-19T10:50:33+00:00\", \"import_source\": \"lufly_catalog.sql\", \"specifications\": [], \"images\": [{\"manager_id\": 1462, \"path\": \"/images/products/catalog/9f4150505b4318eaf31e8491.webp\", \"source_path\": \"assets/catalog/9f4150505b4318eaf31e8491.webp\", \"original_name\": \"image170.png\", \"type\": \"gallery\", \"available\": true, \"previewable\": true, \"mime_type\": \"image/webp\", \"extension\": \"webp\", \"size\": 45158, \"width\": 956, \"height\": 1168, \"sha256\": \"6bb906ebe7fed17e0a59b93be594a5bc95b2cd30a08cd95b899a3c884cd4380f\", \"source_sha256\": \"9f4150505b4318eaf31e849129c1597e4088fff1ee58d2077716ba0dcc8e22ed\", \"source_column\": \"D\", \"source_row\": 124, \"source_sort_order\": 1462, \"caption\": \"\"}, {\"manager_id\": 1463, \"path\": \"/images/products/catalog/90bbdc6a37c00e273b54ed1b.emf\", \"source_path\": \"assets/catalog/90bbdc6a37c00e273b54ed1b.emf\", \"original_name\": \"image176.emf\", \"type\": \"gallery\", \"available\": true, \"previewable\": false, \"mime_type\": \"image/emf\", \"extension\": \"emf\", \"size\": 977468, \"width\": null, \"height\": null, \"sha256\": \"90bbdc6a37c00e273b54ed1bdc7c2051ba748659bb117721407f6619f0a61202\", \"source_sha256\": \"90bbdc6a37c00e273b54ed1bdc7c2051ba748659bb117721407f6619f0a61202\", \"source_column\": \"G\", \"source_row\": 124, \"source_sort_order\": 1463, \"caption\": \"\"}, {\"manager_id\": 1464, \"path\": \"/images/products/catalog/7593fee209ea6e3419d3f4c7.webp\", \"source_path\": \"assets/catalog/7593fee209ea6e3419d3f4c7.webp\", \"original_name\": \"image177.png\", \"type\": \"drawing\", \"available\": true, \"previewable\": true, \"mime_type\": \"image/webp\", \"extension\": \"webp\", \"size\": 45628, \"width\": 998, \"height\": 1040, \"sha256\": \"1cbada4d86005d95255cde1581b94d47b6454160ac38a11a895f00c594772460\", \"source_sha256\": \"7593fee209ea6e3419d3f4c7022380ae8492585b85eb4d6a96b6b92a6b9e0ab4\", \"source_column\": \"E\", \"source_row\": 124, \"source_sort_order\": 1464, \"caption\": \"\"}], \"category_updated_at\": \"2026-10-20 14:22:27\"}', '2026-10-23 09:44:39', '2026-10-23 09:44:39');
 INSERT INTO `product_import_logs` (`id`, `product_id`, `source_file`, `source_page`, `detected_sku`, `status`, `raw_data`, `created_at`, `updated_at`) VALUES (712, 712, 'AB229200_part6.xlsx', 125, '5000-F04', 'imported', '{\"manager_id\": 715, \"slug\": \"5000-f04\", \"model_code\": \"5000-F04\", \"sku\": \"5000-F04\", \"name\": \"5000-F04\", \"category\": \"drinking-fountains\", \"status\": \"active\", \"locale\": \"en\", \"description\": \"Drinking Fountain, Stainless Steel#304, Matt Finish, Free Standing, Refrigerant R600, Cooling power:58W/70W.\\nWorking voltage: 220V/50Hz.\\nCooling water capacity: 4.5-5.5L/h.\\nRefrigeration outlet temperature: 8-15℃\\nFilter: Optional.\\nThickness: SS304/1.5mm /2.0mm/5.0m m\", \"notes\": \"\", \"source_file\": \"AB229200_part6.xlsx\", \"source_row\": 125, \"source_extra\": \"{}\", \"manager_status\": \"Running\", \"archived\": 0, \"verified\": 1, \"version\": 2, \"brand\": \"lufly\", \"created_at\": \"2026-10-18 06:05:58\", \"updated_at\": \"2026-10-19T10:50:43+00:00\", \"import_source\": \"lufly_catalog.sql\", \"specifications\": [], \"images\": [{\"manager_id\": 1465, \"path\": \"/images/products/catalog/4e2625bda34bc195392063c0.webp\", \"source_path\": \"assets/catalog/4e2625bda34bc195392063c0.webp\", \"original_name\": \"image171.png\", \"type\": \"gallery\", \"available\": true, \"previewable\": true, \"mime_type\": \"image/webp\", \"extension\": \"webp\", \"size\": 52860, \"width\": 890, \"height\": 1268, \"sha256\": \"707a3dbc44b2068e5995f81a38884428db7997ac451ae527c2ef2d011336b45f\", \"source_sha256\": \"4e2625bda34bc195392063c0113675f4366d7dd916e4707d7b41cfec54f3973f\", \"source_column\": \"D\", \"source_row\": 125, \"source_sort_order\": 1465, \"caption\": \"\"}], \"category_updated_at\": \"2026-10-20 14:22:27\"}', '2026-10-23 09:44:39', '2026-10-23 09:44:39');
 
--- table: announcements
+
 CREATE TABLE `announcements` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `placement` varchar(50) NOT NULL DEFAULT 'topbar',
@@ -44731,9 +44731,9 @@ CREATE TABLE `announcements` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: announcements (0 rows)
 
--- table: announcement_translations
+
+
 CREATE TABLE `announcement_translations` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `announcement_id` bigint(20) UNSIGNED NOT NULL,
@@ -44742,9 +44742,9 @@ CREATE TABLE `announcement_translations` (
   `cta_label` varchar(150) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: announcement_translations (0 rows)
 
--- table: ai_cache
+
+
 CREATE TABLE `ai_cache` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `scope` varchar(50) NOT NULL,
@@ -44757,10 +44757,10 @@ CREATE TABLE `ai_cache` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: ai_cache (1 rows)
+
 INSERT INTO `ai_cache` (`id`, `scope`, `fingerprint`, `payload`, `model`, `hits`, `expires_at`, `created_at`, `updated_at`) VALUES (1, 'assistant.chat', '3721c9d0c19c18c2901cb5b4488a8cdabb3a5a19ec940f2255884de3b541aa7b', '{\"say\":\"\",\"terms\":[]}', '', 0, '2026-10-17 13:41:04', '2026-10-10 13:41:04', '2026-10-10 13:41:04');
 
--- table: ai_usage
+
 CREATE TABLE `ai_usage` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `scope` varchar(50) NOT NULL,
@@ -44777,11 +44777,11 @@ CREATE TABLE `ai_usage` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: ai_usage (2 rows)
+
 INSERT INTO `ai_usage` (`id`, `scope`, `ip_hash`, `key_slot`, `model`, `prompt_tokens`, `output_tokens`, `duration_ms`, `ok`, `day`, `error`, `created_at`, `updated_at`) VALUES (1, 'assistant.chat', '766a20eb2db9de3d5865bc41e9b9e3b59b715ae45870397a1c4bcd63400bdc9d', 1, 'gemini-3.5-flash', 514, 8, 0, 1, '2026-10-10', '', '2026-10-10 13:41:04', '2026-10-10 13:41:04');
 INSERT INTO `ai_usage` (`id`, `scope`, `ip_hash`, `key_slot`, `model`, `prompt_tokens`, `output_tokens`, `duration_ms`, `ok`, `day`, `error`, `created_at`, `updated_at`) VALUES (2, 'assistant.ask', '766a20eb2db9de3d5865bc41e9b9e3b59b715ae45870397a1c4bcd63400bdc9d', 0, '', 0, 0, 0, 1, '2026-10-10', '', '2026-10-10 13:41:04', '2026-10-10 13:41:04');
 
--- table: assistant_leads
+
 CREATE TABLE `assistant_leads` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `token` varchar(64) NOT NULL,
@@ -44806,10 +44806,10 @@ CREATE TABLE `assistant_leads` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: assistant_leads (1 rows)
+
 INSERT INTO `assistant_leads` (`id`, `token`, `ip_hash`, `locale`, `email`, `message`, `product_id`, `image_path`, `image_url`, `image_name`, `image_mime`, `image_kb`, `summary`, `terms`, `category`, `results_count`, `source`, `status`, `notified_at`, `created_at`, `updated_at`) VALUES (1, 'a9989044d40f4dbc1a19aecb1e90e6fd', '766a20eb2db9de3d5865bc41e9b9e3b59b715ae45870397a1c4bcd63400bdc9d', 'en', 'hossam545mohameduser@gmail.com', 'central vacume', 0, NULL, NULL, NULL, NULL, 0, NULL, 'central, vacume', NULL, 6, 'text', 'new', NULL, '2026-10-10 13:41:04', '2026-10-10 13:41:04');
 
--- table: favorites
+
 CREATE TABLE `favorites` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `token` varchar(100) NOT NULL,
@@ -44828,9 +44828,9 @@ CREATE TABLE `favorites` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: favorites (0 rows)
 
--- table: favorite_items
+
+
 CREATE TABLE `favorite_items` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `favorite_id` bigint(20) UNSIGNED NOT NULL,
@@ -44840,9 +44840,9 @@ CREATE TABLE `favorite_items` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: favorite_items (0 rows)
 
--- table: boxes
+
+
 CREATE TABLE `boxes` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `token` varchar(100) NOT NULL,
@@ -44861,10 +44861,10 @@ CREATE TABLE `boxes` (
   `deleted_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: boxes (1 rows)
+
 INSERT INTO `boxes` (`id`, `token`, `email`, `locale`, `note`, `ip_hash`, `user_agent`, `sends`, `sends_today`, `last_sent_at`, `notified_at`, `claimed_at`, `created_at`, `updated_at`, `deleted_at`) VALUES (1, '0d36e3e2974b79cf9644d3ed2210c8877ca8458eea322fc9a3b9d8e293715970', NULL, 'en', NULL, 'a9141259e23cbc69ec266195afcd51839286bd93332f7e72db80f8f231b52809', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36', 0, 0, NULL, NULL, '2026-09-24 00:43:33', '2026-09-24 00:41:25', '2026-09-24 00:43:33', NULL);
 
--- table: box_items
+
 CREATE TABLE `box_items` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `box_id` bigint(20) UNSIGNED NOT NULL,
@@ -44874,9 +44874,9 @@ CREATE TABLE `box_items` (
   `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- data: box_items (0 rows)
 
--- indexes, AUTO_INCREMENT and foreign keys (from lufly_db_new.sql)
+
+
 ALTER TABLE `activity_logs`
   ADD PRIMARY KEY (`id`),
   ADD KEY `activity_logs_user_id_index` (`user_id`),
@@ -45429,4 +45429,3 @@ COMMIT;
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- End of lufly-database.sql

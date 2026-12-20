@@ -1,9 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.admin');
-/** @var array<int, array{source_id: int, members: array<int, array{id: int, model_code: string, name: string, finish_key: string, finish_label: string, live: bool, cover: string}>}> $families */
-/** @var string $locale */
-?>
+<?php $view->layout('layouts.admin'); ?>
 <div class="adm-families">
     <p class="field-help"><?= e(trans('products.families_intro')) ?></p>
     <p class="field-help"><?= e(trans('products.families_new_hint')) ?></p>

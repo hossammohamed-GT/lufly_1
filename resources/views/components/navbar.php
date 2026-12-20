@@ -1,142 +1,11 @@
-<?php
-/**
- * Navbar: "Overlay Glass".
- *
- * One 64px row. On the storefront home page the hero photograph runs under
- * it (the hero pulls itself up under this sticky bar), so the bar is
- * transparent with white ink while the hero is on screen and dissolves into
- * theme glass as the hero scrolls away. Everywhere else it is glass from
- * the first paint.
- *
- * Row: Lufly logo (inline-start) - centre index links (desktop, glass state
- * only) - the expanding search field - theme toggle | search | box, wishlist,
- * account | language switcher (inline-end), thin dividers between groups.
- * Below 1024px the links fold into the bloom sheet. Saved list and Box live
- * only in the top bar (icon buttons), never repeated in the sheet.
- * On the home hero the search field is presented open at the centre of the
- * bar (navbar.js + the is-hero-field rules, desktop only) while the bar is
- * part of the photograph - a deep readable pill over the artwork - and it
- * folds in place at the centre line as the glass takes over.
- *
- * Contracts kept for other scripts:
- *   [data-theme-toggle]      app.js swaps the theme
- *   [data-fav-count]         favorites.js repaints the badge
- *   [data-box-count]         box.js repaints the badge
- *   .mnav-fav / .mnav-box    has-items state for both
- *   --mnav-row1              pages subtract the row height from 100svh
- *
- * @var Core\View\View $view
- * @var Core\Localization\Translator $translator
- */
-
-$view->pushStyle('frontend/components/navbar/navbar.css');
-$view->pushScript('frontend/components/navbar/navbar.js');
-
-$translator = $translator ?? app('Core\Localization\Translator');
-$currentLocale = $translator->getLocale();
-$supported = $translator->supported();
-$route = request()->route();
-$params = request()->params();
-$currentUrl = (string) request()->url();
-$currentPath = rtrim((string) parse_url($currentUrl, PHP_URL_PATH), '/');
-$currentQuery = (string) (parse_url($currentUrl, PHP_URL_QUERY) ?? '');
-
-/* The hero runs under the navbar only on the storefront home page. */
-$isOverlay = $route !== null && ($route->name ?? '') === 'home';
-
-/* A link counts as current when its path matches - and, for catalogue links
-   that differ only by query string, when the query matches too. */
-$isActive = static function (string $target) use ($currentPath, $currentQuery): bool {
-    $parts = parse_url($target) ?: [];
-    $path = rtrim((string) ($parts['path'] ?? ''), '/');
-
-    if ($path === '' || $path !== $currentPath) {
-        return false;
-    }
-
-    $query = (string) ($parts['query'] ?? '');
-
-    return $query === '' || $query === $currentQuery;
-};
-
-/* Saved-products list: the badge shows how many products this visitor saved.
-   Without the cookie the service answers 0 without touching the database. */
-$favoritesOn = feature('favorites', true) && class_exists(\Modules\Favorites\Services\FavoriteService::class);
-$savedCount = 0;
-if ($favoritesOn) {
-    $savedCount = app(\Modules\Favorites\Services\FavoriteService::class)->count();
-}
-
-/* Quotation box: the list the visitor fills to ask for every price at once. */
-$boxOn = feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class);
-$boxCount = 0;
-if ($boxOn) {
-    $boxCount = app(\Modules\Box\Services\BoxService::class)->count();
-}
-
-$indexLinks = [
-    ['key' => 'bathroom', 'url' => route('products.index', ['category' => 'bathroom'])],
-    ['key' => 'kitchen', 'url' => route('products.index', ['category' => 'kitchen'])],
-    ['key' => 'latest', 'url' => route('products.index', ['latest' => 1, 'sort' => 'newest'])],
-    ['key' => 'collections', 'url' => route('products.index')],
-    ['key' => 'contact', 'url' => route('contact')],
-];
-
-$exploreLinks = [
-    ['key' => 'finishes', 'url' => route('home') . '#finishes'],
-    ['key' => 'rituals', 'url' => route('home') . '#rituals'],
-    ['key' => 'inspirations', 'url' => route('home') . '#inspiration'],
-    ['key' => 'news', 'url' => route('home') . '#corporate'],
-];
-
-/* every link, for the mobile sheet */
-$sheetLinks = array_merge(
-    [$indexLinks[0], $indexLinks[1], $indexLinks[2], $indexLinks[3]],
-    $exploreLinks,
-    [$indexLinks[4]]
-);
-
-/* Language targets keep the current route AND active query filters translated per locale. */
-$languageLinks = [];
-$preservedQueryParams = [];
-if ($currentQuery !== '') {
-    parse_str($currentQuery, $parsedQuery);
-    if (is_array($parsedQuery)) {
-        unset($parsedQuery['locale'], $parsedQuery['lang']);
-        $preservedQueryParams = $parsedQuery;
-    }
-}
-$preservedQuerySuffix = $preservedQueryParams !== [] ? '?' . http_build_query($preservedQueryParams) : '';
-
-foreach ($supported as $code => $name) {
-    if ($code === $currentLocale) {
-        $target = request()->url();
-    } elseif ($route !== null && $route->localized) {
-        $translatedRoute = $translator->trans('routes.' . $route->localizedKey, [], $code);
-        $path = '/' . $code . '/' . ltrim($translatedRoute, '/');
-
-        foreach ($params as $key => $value) {
-            if ($key !== 'locale') {
-                $path = str_replace('{' . $key . '}', rawurlencode((string) $value), $path);
-            }
-        }
-
-        $target = url(rtrim($path, '/') === '/' . $code ? '/' . $code : $path) . $preservedQuerySuffix;
-    } else {
-        $target = route('lang.switch', ['code' => $code]);
-    }
-
-    $languageLinks[$code] = ['label' => $name, 'target' => $target];
-}
-?>
+<?php $view->pushStyle('frontend/components/navbar/navbar.css'); $view->pushScript('frontend/components/navbar/navbar.js'); $translator = $translator ?? app('Core\Localization\Translator'); $currentLocale = $translator->getLocale(); $supported = $translator->supported(); $route = request()->route(); $params = request()->params(); $currentUrl = (string) request()->url(); $currentPath = rtrim((string) parse_url($currentUrl, PHP_URL_PATH), '/'); $currentQuery = (string) (parse_url($currentUrl, PHP_URL_QUERY) ?? ''); $isOverlay = $route !== null && ($route->name ?? '') === 'home'; $isActive = static function (string $target) use ($currentPath, $currentQuery): bool { $parts = parse_url($target) ?: []; $path = rtrim((string) ($parts['path'] ?? ''), '/'); if ($path === '' || $path !== $currentPath) { return false; } $query = (string) ($parts['query'] ?? ''); return $query === '' || $query === $currentQuery; }; $favoritesOn = feature('favorites', true) && class_exists(\Modules\Favorites\Services\FavoriteService::class); $savedCount = 0; if ($favoritesOn) { $savedCount = app(\Modules\Favorites\Services\FavoriteService::class)->count(); } $boxOn = feature('box', true) && class_exists(\Modules\Box\Services\BoxService::class); $boxCount = 0; if ($boxOn) { $boxCount = app(\Modules\Box\Services\BoxService::class)->count(); } $indexLinks = [ ['key' => 'bathroom', 'url' => route('products.index', ['category' => 'bathroom'])], ['key' => 'kitchen', 'url' => route('products.index', ['category' => 'kitchen'])], ['key' => 'latest', 'url' => route('products.index', ['latest' => 1, 'sort' => 'newest'])], ['key' => 'collections', 'url' => route('products.index')], ['key' => 'contact', 'url' => route('contact')], ]; $exploreLinks = [ ['key' => 'finishes', 'url' => route('home') . '#finishes'], ['key' => 'rituals', 'url' => route('home') . '#rituals'], ['key' => 'inspirations', 'url' => route('home') . '#inspiration'], ['key' => 'news', 'url' => route('home') . '#corporate'], ]; $sheetLinks = array_merge( [$indexLinks[0], $indexLinks[1], $indexLinks[2], $indexLinks[3]], $exploreLinks, [$indexLinks[4]] ); $languageLinks = []; $preservedQueryParams = []; if ($currentQuery !== '') { parse_str($currentQuery, $parsedQuery); if (is_array($parsedQuery)) { unset($parsedQuery['locale'], $parsedQuery['lang']); $preservedQueryParams = $parsedQuery; } } $preservedQuerySuffix = $preservedQueryParams !== [] ? '?' . http_build_query($preservedQueryParams) : ''; foreach ($supported as $code => $name) { if ($code === $currentLocale) { $target = request()->url(); } elseif ($route !== null && $route->localized) { $translatedRoute = $translator->trans('routes.' . $route->localizedKey, [], $code); $path = '/' . $code . '/' . ltrim($translatedRoute, '/'); foreach ($params as $key => $value) { if ($key !== 'locale') { $path = str_replace('{' . $key . '}', rawurlencode((string) $value), $path); } } $target = url(rtrim($path, '/') === '/' . $code ? '/' . $code : $path) . $preservedQuerySuffix; } else { $target = route('lang.switch', ['code' => $code]); } $languageLinks[$code] = ['label' => $name, 'target' => $target]; } ?>
 <header class="mnav<?= $isOverlay ? ' mnav--overlay' : '' ?>" data-navbar<?= $isOverlay ? ' data-nav-hero' : '' ?><?= $isOverlay ? ' style="--nav-glass:0"' : '' ?>>
 
     <div class="mnav-slab">
-        <!-- the glass layer: dark over the hero, theme glass afterwards.
-             Its opacity is driven by --nav-glass (see navbar.js). -->
+        
         <span class="mnav-glass" aria-hidden="true"></span>
 
-        <!-- Row: brand / centre links / search / actions -->
+        
         <div class="container mnav-row">
 
             <a class="mnav-brand" href="<?= e(route('home')) ?>" title="LUFLY Sanitary Architecture">
@@ -175,7 +44,7 @@ foreach ($supported as $code => $name) {
 
             <div class="mnav-catalog-slot" data-catalog-navbar-slot></div>
 
-            <!-- centre index links: desktop + glass state only -->
+            
             <nav class="mnav-links" id="mnav-index-links" aria-label="<?= e(trans('nav.index', [], $currentLocale)) ?>">
                 <?php foreach ($indexLinks as $link): ?>
                     <a class="mnav-link<?= $isActive($link['url']) ? ' is-active' : '' ?>"
@@ -185,7 +54,7 @@ foreach ($supported as $code => $name) {
                 <?php endforeach; ?>
             </nav>
 
-            <!-- expanding search: a field that grows out of the search icon -->
+            
             <div class="mnav-search" data-search id="mnav-search">
                 <div class="mnav-field">
                     <svg class="icon mnav-field-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -340,7 +209,7 @@ foreach ($supported as $code => $name) {
         </div>
     </div>
 
-    <!-- Mobile bloom sheet -->
+    
     <div class="mnav-scrim" data-sheet-close aria-hidden="true"></div>
 
     <section class="mnav-sheet"

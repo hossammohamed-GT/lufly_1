@@ -1,12 +1,4 @@
-<?php
-/** @var array<string, mixed> $brand */
-/** @var string $locale */
-
-$id = (int) $brand['id'];
-$status = (string) ($brand['status'] ?? 'active');
-$logo = trim((string) ($brand['logo'] ?? ''));
-$inUse = (int) ($brand['products_total'] ?? 0) > 0;
-?>
+<?php $id = (int) $brand['id']; $status = (string) ($brand['status'] ?? 'active'); $logo = trim((string) ($brand['logo'] ?? '')); $inUse = (int) ($brand['products_total'] ?? 0) > 0; ?>
 <div class="cat-row<?= $status !== 'active' ? ' is-inactive' : '' ?>"
      data-generic-row="<?= $id ?>"
      data-id="<?= $id ?>"

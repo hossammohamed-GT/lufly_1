@@ -1,10 +1,4 @@
-<?php
-/** @var array<string, mixed> $brand */
-
-$id = (int) $brand['id'];
-$status = (string) ($brand['status'] ?? 'active');
-$logo = trim((string) ($brand['logo'] ?? ''));
-?>
+<?php $id = (int) $brand['id']; $status = (string) ($brand['status'] ?? 'active'); $logo = trim((string) ($brand['logo'] ?? '')); ?>
 <div class="card-editor" data-editor-root>
     <section class="editor-block">
         <h3 class="editor-block-title"><?= e(trans('categories.brand_logo')) ?></h3>

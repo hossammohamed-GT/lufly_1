@@ -1,20 +1,4 @@
-<?php
-/** @var Core\View\View $view */
-$view->layout('layouts.frontend');
-$view->pushStyle('frontend/errors/errors.css');
-/** @var int $status */
-/** @var string $title */
-/** @var string $message */
-
-$displayTitle = trim((string) ($title ?? ''));
-if ($displayTitle === '' || strcasecmp($displayTitle, 'Not Found') === 0) {
-    $displayTitle = trans('errors.page_not_found_title');
-}
-$displayMessage = trim((string) ($message ?? ''));
-if ($displayMessage === '' || strcasecmp($displayMessage, 'Not Found') === 0) {
-    $displayMessage = trans('errors.page_not_found_message');
-}
-?>
+<?php $view->layout('layouts.frontend'); $view->pushStyle('frontend/errors/errors.css'); $displayTitle = trim((string) ($title ?? '')); if ($displayTitle === '' || strcasecmp($displayTitle, 'Not Found') === 0) { $displayTitle = trans('errors.page_not_found_title'); } $displayMessage = trim((string) ($message ?? '')); if ($displayMessage === '' || strcasecmp($displayMessage, 'Not Found') === 0) { $displayMessage = trans('errors.page_not_found_message'); } ?>
 <section class="container error-page error-page-404">
     <div class="error-orb error-orb-a" aria-hidden="true"></div>
     <div class="error-orb error-orb-b" aria-hidden="true"></div>

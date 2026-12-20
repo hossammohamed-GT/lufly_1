@@ -1,32 +1,4 @@
-<?php
-/**
- * Put-this-piece-in-the-box toggle — the heart's sibling.
- *
- * The catalogue also uses the cart variant as a price-gated action. With no
- * positive price it renders a genuinely disabled button without data-box-add,
- * so neither pointer nor delegated JavaScript handlers can add the product.
- * Once a price exists the existing box endpoint and shared state take over.
- *
- * @var Core\View\View $view
- * @var array{product_id?: int|string, name?: string, variant?: string, on?: bool, label?: string, disabled?: bool, disabled_label?: string} $props
- */
-if (!feature('box', true) || !(bool) config('box.enabled', true)) {
-    return;
-}
-
-$productId = (int) ($props['product_id'] ?? 0);
-if ($productId <= 0) {
-    return;
-}
-
-$variant = (string) ($props['variant'] ?? 'card');
-$disabled = (bool) ($props['disabled'] ?? false);
-$on = !$disabled && (bool) ($props['on'] ?? false);
-$name = trim((string) ($props['name'] ?? ''));
-$label = $disabled
-    ? (string) ($props['disabled_label'] ?? $props['label'] ?? trans('products.cart_pending'))
-    : ($on ? trans('box.added') : (string) ($props['label'] ?? trans('box.add')));
-?>
+<?php if (!feature('box', true) || !(bool) config('box.enabled', true)) { return; } $productId = (int) ($props['product_id'] ?? 0); if ($productId <= 0) { return; } $variant = (string) ($props['variant'] ?? 'card'); $disabled = (bool) ($props['disabled'] ?? false); $on = !$disabled && (bool) ($props['on'] ?? false); $name = trim((string) ($props['name'] ?? '')); $label = $disabled ? (string) ($props['disabled_label'] ?? $props['label'] ?? trans('products.cart_pending')) : ($on ? trans('box.added') : (string) ($props['label'] ?? trans('box.add'))); ?>
 <button type="button"
         class="boxbtn boxbtn-<?= e($variant) ?><?= $on ? ' is-on' : '' ?>"
         data-box-product="<?= $productId ?>"
