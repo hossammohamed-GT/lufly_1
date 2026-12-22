@@ -243,7 +243,7 @@ return [
     'hero_title_4' => 'prostor.',
     'hero_desc' => 'Kohoutky, sprchové systémy a inteligentní vodní technologie se švýcarským inženýrstvím — vytvořené z certifikovaných materiálů pro architekturu, která vyžaduje ticho, preciznost a krásu.',
     'hero_cta_primary' => 'Prozkoumat kolekce',
-    'hero_cta_story' => 'Přehrát náš příběh',
+    'hero_cta_contact' => 'Kontaktujte nás',
     'hero_scroll' => 'Posunujte se a objevujte',
     'hero_tabs_label' => 'Kolekce',
     'hero_tab_bathroom' => 'Koupelna',

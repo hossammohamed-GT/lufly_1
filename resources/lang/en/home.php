@@ -243,7 +243,7 @@ return [
     'hero_title_4' => 'Spaces.',
     'hero_desc' => 'Swiss-engineered faucets, showers and intelligent water systems, sculpted from certified materials for architecture that demands silence, precision and beauty.',
     'hero_cta_primary' => 'Explore Collections',
-    'hero_cta_story' => 'Watch Our Story',
+    'hero_cta_contact' => 'Contact Us',
     'hero_scroll' => 'Scroll to Explore',
     'hero_tabs_label' => 'Collections',
     'hero_tab_bathroom' => 'Bathroom',
