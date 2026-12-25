@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /** @var Core\View\View $view */
-$view->pushStyle('frontend/vendor/leaflet/leaflet.css');
-$view->pushScript('frontend/vendor/leaflet/leaflet.js');
-$view->pushDeferredStyle('frontend/home/agents-map/agents-map.css');
+$view->pushStyle('frontend/home/agents-map/agents-map.css');
+$view->pushScript('frontend/vendor/three/three.min.js');
+$view->pushScript('frontend/vendor/topojson/topojson-client.min.js');
 $view->pushScript('frontend/home/agents-map/agents-map.js');
 
 $network = (array) config('home-agents', []);
@@ -76,29 +76,103 @@ $factoryCoordinates = [
     'longitude' => $getCoordinate($factory, 'longitude', 37.3833),
 ];
 
-/* The country that hosts the factory. It is a normal location with its own
-   card (local agent, Turkish line), but it is drawn as the factory circle and
-   starts the Middle-East route fan. It replaced the old decorative factory
-   span, which had no card of its own and therefore kept showing another
-   country's details when clicked. */
+/* The country that hosts the factory keeps its own card and starts the route fan. */
 $hasFactoryHub = isset($agentPoints['turkey']);
-$factoryCountryName = trans('home.agents_country_turkey');
 
 /* Open the map on the factory's own country instead of whichever entry
    happens to come first in the config. */
-$firstAgent = $hasFactoryHub
-    ? 'turkey'
-    : (string) array_key_first($agentPoints);
-
+$firstAgent = $hasFactoryHub ? 'turkey' : (string) array_key_first($agentPoints);
 $hubKeys = [];
 foreach ($agentPoints as $key => $point) {
     if (!empty($point['hub']) || !empty($point['routes_origin'])) {
         $hubKeys[$key] = true;
     }
 }
+
+$routeOrigins = [];
+$routeDealers = [];
+$routeCities = [];
+$globeRoutes = [];
+foreach (($routesConfig['origins'] ?? []) as $originKey => $origin) {
+    $originKey = (string) $originKey;
+    foreach ((array) ($origin['routes'] ?? []) as $toKey => $route) {
+        $toKey = (string) $toKey;
+        $routeOrigins[$toKey] = $originKey;
+        if (!empty($route['is_dealer'])) {
+            $routeDealers[$toKey] = true;
+        }
+        if (!empty($route['city'])) {
+            $routeCities[$toKey] = (string) $route['city'];
+        }
+        $globeRoutes[] = [
+            'from' => $originKey,
+            'to' => $toKey,
+            'curve_bend' => (float) ($route['curve_bend'] ?? 0),
+            'style' => (string) ($route['style'] ?? 'europe'),
+        ];
+    }
+}
+$isoByKey = [
+    'turkey' => '792', 'czechia' => '203', 'egypt' => '818', 'uae' => '784',
+    'saudi_arabia' => '682', 'oman' => '512', 'qatar' => '634', 'bahrain' => '048',
+    'jordan' => '400', 'kuwait' => '414', 'libya' => '434', 'morocco' => '504',
+    'algeria' => '012', 'poland' => '616', 'italy' => '380', 'spain' => '724',
+];
+$flagByKey = [
+    'turkey' => '🇹🇷', 'czechia' => '🇨🇿', 'egypt' => '🇪🇬', 'uae' => '🇦🇪',
+    'saudi_arabia' => '🇸🇦', 'oman' => '🇴🇲', 'qatar' => '🇶🇦', 'bahrain' => '🇧🇭',
+    'jordan' => '🇯🇴', 'kuwait' => '🇰🇼', 'libya' => '🇱🇾', 'morocco' => '🇲🇦',
+    'algeria' => '🇩🇿', 'poland' => '🇵🇱', 'italy' => '🇮🇹', 'spain' => '🇪🇸',
+];
+
+$globeAgents = [];
+foreach ($agentPoints as $key => $point) {
+    $pinType = (string) ($point['type'] ?? 'agent');
+    $isFactoryHub = $hasFactoryHub && $key === 'turkey';
+    $isHub = isset($hubKeys[$key]);
+    $isDealer = !empty($routeDealers[$key]) || !empty($point['is_dealer']);
+    $name = trim((string) ($point['name'] ?? ''));
+    if ($name === '') {
+        $name = $pinType === 'delivered'
+            ? ($point['project'] ?? trans('home.agents_delivered_default'))
+            : trans('home.agents_name_default');
+    }
+    $city = trim((string) ($point['city'] ?? ''));
+    if ($city === '' && isset($routeCities[$key])) {
+        $city = $routeCities[$key];
+    }
+    $type = $isFactoryHub ? 'factory' : ($isHub ? 'hub' : ($isDealer ? 'dealer' : ($pinType === 'delivered' ? 'delivered' : 'market')));
+    $marker = ($isFactoryHub || $isHub) ? 'gold_hub' : (in_array($key, ['egypt', 'uae'], true) ? 'green' : 'blue');
+    $globeAgents[] = [
+        'key' => (string) $key,
+        'name' => $name,
+        'country' => $getCountryName($key, $point),
+        'label' => $getMapLabel($key, $point),
+        'city' => $city,
+        'latitude' => $getCoordinate($point, 'latitude', 0),
+        'longitude' => $getCoordinate($point, 'longitude', 0),
+        'phone' => trim((string) ($point['phone'] ?? '')),
+        'email' => trim((string) ($point['email'] ?? '')),
+        'contact_person' => trim((string) ($point['contact_person'] ?? '')),
+        'marker' => $marker,
+        'type' => $type,
+        'is_dealer' => $isDealer,
+        'origin' => $routeOrigins[$key] ?? null,
+        'iso' => $isoByKey[$key] ?? '',
+        'flag' => $flagByKey[$key] ?? '🌍',
+    ];
+}
+$globeJson = json_encode(
+    ['agents' => $globeAgents, 'routes' => $globeRoutes],
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+);
+if ($globeJson === false) {
+    $globeJson = '{"agents":[],"routes":[]}';
+}
+$worldAtlasUrl = asset('frontend/vendor/world-atlas/countries-110m.json');
 ?>
 <?php if ($agentPoints !== []): ?>
-<section class="agents-map-section scroll-section" id="global-agents" aria-labelledby="agents-map-title">
+<section class="agents-map-section agents-globe-section scroll-section" id="global-agents" aria-labelledby="agents-map-title" data-agents-globe data-selected="<?= e($firstAgent) ?>" data-world-atlas="<?= e($worldAtlasUrl) ?>" data-map-reset-label="<?= e(trans('home.agents_map_reset')) ?>" data-map-loading="<?= e(trans('home.agents_map_loading')) ?>" data-map-error="<?= e(trans('home.agents_map_error')) ?>">
     <div class="container">
         <header class="agents-map-heading scroll-reveal">
             <div>
@@ -112,7 +186,19 @@ foreach ($agentPoints as $key => $point) {
             </span>
         </header>
 
-        <div class="agents-map-layout">
+        <div class="agents-globe-modes" role="tablist" aria-label="<?= e(trans('home.agents_map_title')) ?>">
+            <button type="button" class="mode-btn active" id="mode-factory-btn" data-globe-mode="factory" role="tab" aria-selected="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4 20V8l5 4V8l5 4V4h6v16"/></svg>
+                <span><?= e(trans('home.agents_mode_factory')) ?></span>
+            </button>
+            <button type="button" class="mode-btn" id="mode-network-btn" data-globe-mode="network" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/></svg>
+                <span><?= e(trans('home.agents_mode_network')) ?></span>
+            </button>
+        </div>
+
+        <div class="agents-map-layout agents-globe-layout">
+            <script type="application/json" data-globe-network><?= $globeJson ?></script>
             <div class="agents-map-visual"
                  id="agents-world-map"
                  data-agents-map
@@ -126,31 +212,10 @@ foreach ($agentPoints as $key => $point) {
                  data-map-hubs="<?= e(implode(',', array_keys($hubKeys))) ?>"
                  data-map-routes="<?= e(json_encode($routesConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"
                  aria-label="<?= e(trans('home.agents_map_desc')) ?>">
-                <?php foreach ($agentPoints as $key => $agent):
-                    $countryName = $getCountryName($key, $agent);
-                    $mapLabel = $getMapLabel($key, $agent);
-                    $pinType = (string) ($agent['type'] ?? 'agent');
-                    $isHub = isset($hubKeys[$key]);
-                    /* Only the country that hosts the factory carries the factory
-                       coordinates for the fallback marker; every other hub keeps its
-                       own pin on its own coordinates. */
-                    $isFactoryHub = $hasFactoryHub && $key === 'turkey';
-                ?>
-                    <button class="agents-map-location-data<?= $isHub ? ' is-hub' : '' ?>"
-                            type="button"
-                            tabindex="-1"
-                            aria-hidden="true"
-                            data-agent-pin="<?= e($key) ?>"
-                            data-pin-type="<?= e($pinType) ?>"
-                            <?= $isFactoryHub ? 'data-map-factory ' : '' ?>data-latitude="<?= e((string) $getCoordinate($agent, 'latitude', 0)) ?>"
-                            data-longitude="<?= e((string) $getCoordinate($agent, 'longitude', 0)) ?>"
-                            data-label="<?= e($mapLabel) ?>"
-                            aria-controls="agent-card-<?= e($key) ?>"
-                            aria-pressed="<?= $key === $firstAgent ? 'true' : 'false' ?>"
-                            aria-label="<?= e(trans('home.agents_pin_label', ['country' => $countryName])) ?>">
-                        <?= e($mapLabel) ?>
-                    </button>
-                <?php endforeach; ?>
+                <div class="globe-viewport" id="globe-viewport">
+                    <canvas id="globe-canvas" aria-label="<?= e(trans('home.agents_map_title')) ?>"></canvas>
+                    <div id="globe-labels" aria-hidden="true"></div>
+                </div>
                 <?php if (!$hasFactoryHub): ?>
                     <span class="agents-map-location-data"
                           hidden
@@ -159,6 +224,18 @@ foreach ($agentPoints as $key => $point) {
                           data-longitude="<?= e((string) $factoryCoordinates['longitude']) ?>"
                           data-label="<?= e(trans('home.agents_factory_map_label')) ?>"></span>
                 <?php endif; ?>
+                <div class="left-controls">
+                    <button type="button" class="glass-ctrl-single" id="btn-center-factory" title="<?= e(trans('home.agents_center_factory')) ?>" aria-label="<?= e(trans('home.agents_center_factory')) ?>">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+                    </button>
+                    <div class="glass-ctrl-zoom">
+                        <button type="button" id="globe-zoom-in" title="<?= e(trans('home.agents_zoom_in')) ?>" aria-label="<?= e(trans('home.agents_zoom_in')) ?>">+</button>
+                        <button type="button" id="globe-zoom-out" title="<?= e(trans('home.agents_zoom_out')) ?>" aria-label="<?= e(trans('home.agents_zoom_out')) ?>">&minus;</button>
+                    </div>
+                    <button type="button" class="glass-ctrl-single" id="globe-reset" title="<?= e(trans('home.agents_map_reset')) ?>" aria-label="<?= e(trans('home.agents_map_reset')) ?>">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                    </button>
+                </div>
                 <p class="agents-map-status" data-map-status role="status" hidden></p>
             </div>
 
@@ -172,6 +249,7 @@ foreach ($agentPoints as $key => $point) {
                 <?php foreach ($agentPoints as $key => $agent):
                     $pinType = (string) ($agent['type'] ?? 'agent');
                     $isHub = isset($hubKeys[$key]);
+                    $isFactoryHub = $hasFactoryHub && $key === 'turkey';
                     $countryName = $getCountryName($key, $agent);
                     $name = trim((string) ($agent['name'] ?? ''));
                     if ($name === '') {
@@ -259,6 +337,35 @@ foreach ($agentPoints as $key => $point) {
                 </div>
             </aside>
         </div>
+
+        <details class="agents-globe-directory">
+            <summary><?= e(trans('home.agents_directory_label')) ?></summary>
+            <div class="agents-globe-directory-list">
+                <?php foreach ($agentPoints as $key => $agent):
+                    $countryName = $getCountryName($key, $agent);
+                    $mapLabel = $getMapLabel($key, $agent);
+                    $pinType = (string) ($agent['type'] ?? 'agent');
+                    $isHub = isset($hubKeys[$key]);
+                    /* Only the country that hosts the factory carries the factory
+                       coordinates for the fallback marker; every other hub keeps its
+                       own pin on its own coordinates. */
+                    $isFactoryHub = $hasFactoryHub && $key === 'turkey';
+                ?>
+                    <button class="agents-map-location-data<?= $isHub ? ' is-hub' : '' ?>"
+                            type="button"
+                            data-agent-pin="<?= e($key) ?>"
+                            data-pin-type="<?= e($pinType) ?>"
+                            <?= $isFactoryHub ? 'data-map-factory ' : '' ?>data-latitude="<?= e((string) $getCoordinate($agent, 'latitude', 0)) ?>"
+                            data-longitude="<?= e((string) $getCoordinate($agent, 'longitude', 0)) ?>"
+                            data-label="<?= e($mapLabel) ?>"
+                            aria-controls="agent-card-<?= e($key) ?>"
+                            aria-pressed="<?= $key === $firstAgent ? 'true' : 'false' ?>"
+                            aria-label="<?= e(trans('home.agents_pin_label', ['country' => $countryName])) ?>">
+                        <?= e($mapLabel) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        </details>
 
         <div class="agents-map-legend" aria-label="<?= e(trans('home.agents_legend_label')) ?>">
             <span class="legend-item"><i class="legend-swatch legend-swatch--factory" aria-hidden="true"></i><?= e(trans('home.agents_factory')) ?></span>
