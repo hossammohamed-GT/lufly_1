@@ -67,14 +67,80 @@
   }
 
       const GLOBE_RADIUS = 1.88;
-      // Control-point tuning for the routes that shared a lane in the default
-      // composition. Each pair is [lateral bend, additional arc lift].
-      const ROUTE_CURVE_OVERRIDES = {
-        'turkey:uae': [-0.29, 0.28],
-        'turkey:bahrain': [-0.01, 0.04],
-        'turkey:qatar': [0.045, 0.15],
-        'turkey:oman': [-0.06, 0.25],
-        'turkey:kuwait': [-0.40, 0.16],
+      // Each route has its own angular fan and relative midpoint distance.
+      // The control point is derived from that midpoint, keeping both ends fixed.
+      const ROUTE_FAN_PARAMS = {
+        desktop: {
+          'czechia:poland': [-60.000000, 0.736188],
+          'czechia:italy': [20.830829, 0.401270],
+          'czechia:spain': [14.827739, 0.693216],
+          'turkey:egypt': [19.281373, 0.425514],
+          'turkey:uae': [-32.644553, 0.913118],
+          'turkey:morocco': [15.735175, 0.504784],
+          'turkey:algeria': [6.971455, 0.597942],
+          'turkey:libya': [3.664566, 0.471800],
+          'turkey:jordan': [-35.885713, 0.415530],
+          'turkey:saudi_arabia': [-16.216061, 0.606120],
+          'turkey:bahrain': [-25.162599, 0.824983],
+          'turkey:qatar': [-32.329830, 0.941820],
+          'turkey:oman': [-35.456483, 0.984780],
+          'turkey:kuwait': [-18.498574, 0.583688],
+        },
+        compact: {
+          'czechia:poland': [-45.944817, 0.664996],
+          'czechia:italy': [30.600136, 0.459421],
+          'czechia:spain': [20.881387, 0.620914],
+          'turkey:egypt': [26.835693, 0.418949],
+          'turkey:uae': [-41.040236, 0.948487],
+          'turkey:morocco': [14.846342, 0.529234],
+          'turkey:algeria': [4.804626, 0.637756],
+          'turkey:libya': [7.254495, 0.471800],
+          'turkey:jordan': [-60.000000, 0.405691],
+          'turkey:saudi_arabia': [-18.737691, 0.575962],
+          'turkey:bahrain': [-33.068403, 0.835655],
+          'turkey:qatar': [-40.916369, 0.954946],
+          'turkey:oman': [-44.987588, 0.914509],
+          'turkey:kuwait': [-25.498031, 0.591137],
+        },
+        medium: {
+          'czechia:poland': [-60.000000, 0.754224],
+          'czechia:italy': [39.787908, 0.411429],
+          'czechia:spain': [23.650704, 0.632459],
+          'turkey:egypt': [32.353199, 0.427108],
+          'turkey:uae': [-44.047491, 0.922259],
+          'turkey:morocco': [12.171998, 0.667101],
+          'turkey:algeria': [3.957296, 0.821398],
+          'turkey:libya': [9.929453, 0.612880],
+          'turkey:jordan': [-40.000000, 0.500000],
+          'turkey:saudi_arabia': [-19.830459, 0.524734],
+          'turkey:bahrain': [-34.818990, 0.853368],
+          'turkey:qatar': [-43.206245, 0.934103],
+          'turkey:oman': [-47.466254, 0.990820],
+          'turkey:kuwait': [-30.530232, 0.568119],
+        },
+        narrow: {
+          'czechia:poland': [-60.000000, 0.754224],
+          'czechia:italy': [39.787908, 0.411429],
+          'czechia:spain': [23.650704, 0.632459],
+          'turkey:egypt': [32.353199, 0.427108],
+          'turkey:uae': [-44.047491, 0.922259],
+          'turkey:morocco': [12.171998, 0.667101],
+          'turkey:algeria': [3.957296, 0.821398],
+          'turkey:libya': [9.929453, 0.612880],
+          'turkey:jordan': [-60.000000, 0.326614],
+          'turkey:saudi_arabia': [-19.830459, 0.524734],
+          'turkey:bahrain': [-34.818990, 0.853368],
+          'turkey:qatar': [-43.206245, 0.934103],
+          'turkey:oman': [-47.466254, 0.990820],
+          'turkey:kuwait': [-30.530232, 0.568119],
+        },
+      };
+      // Zoom changes the projected fan slightly. These two compact lanes keep
+      // Jordan and Saudi separated at both zoom extremes without flattening the
+      // default mobile composition.
+      const COMPACT_ZOOM_ROUTE_OVERRIDES = {
+        'turkey:jordan': [-31.359758, 0.5],
+        'turkey:saudi_arabia': [-17.630308, 0.6],
       };
 
       function latLonToVec3(lat, lon, r) {
@@ -861,92 +927,124 @@
         }
 
         buildRoutes() {
-          const THREE = window.THREE;
-          this.routesGroup = new THREE.Group();
-          this.globeGroup.add(this.routesGroup);
+          this.routeCanvas = document.createElement('canvas');
+          this.routeCanvas.className = 'globe-route-canvas';
+          this.routeCanvas.setAttribute('aria-hidden', 'true');
+          globeLabelsEl.prepend(this.routeCanvas);
+          this.routeContext = this.routeCanvas.getContext('2d');
 
           NETWORK_DATA.routes.forEach((rt, idx) => {
             const fromA = agentMap[rt.from];
             const toA = agentMap[rt.to];
             if (!fromA || !toA) return;
-
-            const start = latLonToVec3(fromA.latitude, fromA.longitude, GLOBE_RADIUS + 0.008);
-            const end = latLonToVec3(toA.latitude, toA.longitude, GLOBE_RADIUS + 0.008);
-            const dist = start.distanceTo(end);
-
-            const mid = start.clone().add(end).multiplyScalar(0.5);
-            const chord = end.clone().sub(start).normalize();
-            const radial = mid.clone().normalize();
-            const side = new THREE.Vector3().crossVectors(radial, chord).normalize();
-
-            // Give routes from the same origin their own lane. The endpoints remain
-            // anchored, while the middle of each curve gets its own height and bend.
-            const originRoutes = NETWORK_DATA.routes.filter((candidate) => candidate.from === rt.from);
-            const routeIndex = originRoutes.indexOf(rt);
-            const lane = routeIndex - (originRoutes.length - 1) / 2;
-            const override = ROUTE_CURVE_OVERRIDES[`${rt.from}:${rt.to}`];
-            const bend = override ? override[0] : rt.curve_bend + lane * 0.045;
-            const lift = override ? override[1] : Math.abs(lane) * 0.03;
-            const altitude = GLOBE_RADIUS + Math.min(0.82, 0.20 + dist * 0.32 + lift);
-            const control = mid.clone().normalize().multiplyScalar(altitude).addScaledVector(side, bend * dist * 0.42);
-            const curve = new THREE.QuadraticBezierCurve3(start, control, end);
-
-            const isFromFactory = rt.from === 'turkey';
-            const isPrimary = rt.style === 'highlighted' || isFromFactory;
-
-            // 1) Subtle surface shadow trace right on the globe to ground 3D arc height
-            const shadowPts = [];
-            for (let s = 0; s <= 36; s++) {
-              shadowPts.push(curve.getPoint(s / 36).normalize().multiplyScalar(GLOBE_RADIUS + 0.003));
-            }
-            const shadowCurve = new THREE.CatmullRomCurve3(shadowPts);
-            const shadowGeo = new THREE.TubeGeometry(shadowCurve, 36, 0.0036, 6, false);
-            const shadowMat = new THREE.MeshBasicMaterial({
-              color: 0x051418,
-              transparent: true,
-              opacity: 0.24,
-              depthWrite: false
-            });
-            this.routesGroup.add(new THREE.Mesh(shadowGeo, shadowMat));
-
-            // 2) Warm gold primary routes with a stronger, readable champagne-teal
-            // secondary palette. The darker casing keeps both colors visible on land.
-            const coreColor = isPrimary ? '#ffd27a' : '#b9ddd7';
-            const casingColor = isPrimary ? '#c28a3e' : '#6f9f99';
-
-            const coreGeo = new THREE.TubeGeometry(curve, 64, isPrimary ? 0.0056 : 0.0042, 8, false);
-            const coreMat = new THREE.MeshBasicMaterial({
-              color: new THREE.Color(coreColor),
-              transparent: true,
-              opacity: isPrimary ? 0.98 : 0.86
-            });
-            this.routesGroup.add(new THREE.Mesh(coreGeo, coreMat));
-
-            // Restrained warm champagne outer glow sheath (soft, elegant, zero neon!)
-            const glowGeo = new THREE.TubeGeometry(curve, 64, isPrimary ? 0.015 : 0.010, 8, false);
-            const glowMat = new THREE.MeshBasicMaterial({
-              color: new THREE.Color(casingColor),
-              transparent: true,
-              opacity: isPrimary ? 0.34 : 0.22,
-              depthWrite: false
-            });
-            this.routesGroup.add(new THREE.Mesh(glowGeo, glowMat));
-
-            // 3) Subtle warm ivory traveling pulse bead along the geodesic curve
-            const beadGeo = new THREE.SphereGeometry(isPrimary ? 0.011 : 0.008, 10, 10);
-            const beadMat = new THREE.MeshBasicMaterial({
-              color: new THREE.Color(isPrimary ? '#fff0c2' : '#d8f0eb'),
-              transparent: true,
-              opacity: isPrimary ? 0.92 : 0.72
-            });
-            const packet = new THREE.Mesh(beadGeo, beadMat);
-            this.routesGroup.add(packet);
-
+            const isPrimary = rt.style === 'highlighted' || rt.from === 'turkey';
             this.routeEntries.push({
-              rt, curve, coreMat, glowMat, arrowMat: null, packet,
+              rt,
+              coreOpacity: isPrimary ? 0.98 : 0.86,
+              glowOpacity: isPrimary ? 0.34 : 0.22,
               speed: isPrimary ? 0.16 : 0.12 + (idx % 4) * 0.015,
-              offset: (idx * 0.19) % 1
+              offset: (idx * 0.19) % 1,
             });
+          });
+        }
+
+        resizeRouteCanvas(width, height) {
+          if (!this.routeCanvas || !this.routeContext) return;
+          const ratio = Math.min(window.devicePixelRatio || 1, 2);
+          this.routePixelRatio = ratio;
+          this.routeWidth = width;
+          this.routeHeight = height;
+          this.routeCanvas.width = Math.max(1, Math.floor(width * ratio));
+          this.routeCanvas.height = Math.max(1, Math.floor(height * ratio));
+          this.routeCanvas.style.width = `${width}px`;
+          this.routeCanvas.style.height = `${height}px`;
+        }
+
+        drawRoutes(t) {
+          if (!this.routeContext || !this.routeCanvas || !this.markerEntries.length) return;
+          const ctx = this.routeContext;
+          const width = this.routeWidth || globeViewport.clientWidth;
+          const height = this.routeHeight || globeViewport.clientHeight;
+          const ratio = this.routePixelRatio || 1;
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          ctx.clearRect(0, 0, width, height);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const markers = new Map(this.markerEntries.map((marker) => [marker.agent.key, marker]));
+
+          this.routeEntries.forEach((route) => {
+            const from = markers.get(route.rt.from);
+            const to = markers.get(route.rt.to);
+            if (!from || !to || from.facing <= 0.08 || to.facing <= 0.08) return;
+            const start = { x: from.anchorScreenX ?? from.screenX, y: from.anchorScreenY ?? from.screenY };
+            const end = { x: to.anchorScreenX ?? to.screenX, y: to.anchorScreenY ?? to.screenY };
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            const distance = Math.hypot(dx, dy);
+            if (distance < 1) return;
+            const key = `${route.rt.from}:${route.rt.to}`;
+            const routeWidth = globeViewport.clientWidth;
+            const fanSet = !this.compact
+              ? ROUTE_FAN_PARAMS.desktop
+              : (routeWidth < 310 ? ROUTE_FAN_PARAMS.narrow : routeWidth < 350 ? ROUTE_FAN_PARAMS.medium : ROUTE_FAN_PARAMS.compact);
+            let fanParams = fanSet[key] || [0, 0.65];
+            const zoomOverride = COMPACT_ZOOM_ROUTE_OVERRIDES[key];
+            if (fanSet === ROUTE_FAN_PARAMS.compact && zoomOverride) {
+              const zoom = this.fitCamZ ? this.camZ / this.fitCamZ : 1;
+              const blend = Math.min(1, Math.abs(zoom - 1) / 0.25);
+              fanParams = [
+                fanParams[0] + (zoomOverride[0] - fanParams[0]) * blend,
+                fanParams[1] + (zoomOverride[1] - fanParams[1]) * blend,
+              ];
+            }
+            const midAngle = Math.atan2(dy, dx) + fanParams[0] * Math.PI / 180;
+            const midRadius = distance * fanParams[1];
+            const mid = {
+              x: start.x + Math.cos(midAngle) * midRadius,
+              y: start.y + Math.sin(midAngle) * midRadius,
+            };
+            const control = {
+              x: 2 * mid.x - (start.x + end.x) / 2,
+              y: 2 * mid.y - (start.y + end.y) / 2,
+            };
+            const primary = route.rt.style === 'highlighted' || route.rt.from === 'turkey';
+            const coreColor = primary ? '#fff3c4' : '#f4e3b5';
+            const glowColor = primary ? '#f0bd64' : '#d8ae62';
+            route.screenCurve = { start, control, end };
+
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.quadraticCurveTo(control.x, control.y, end.x, end.y);
+            const routeScale = this.compact ? 0.72 : 1;
+            ctx.strokeStyle = glowColor;
+            ctx.shadowColor = glowColor;
+            ctx.shadowBlur = (primary ? 12 : 9) * routeScale;
+            ctx.lineWidth = (primary ? 6 : 4.5) * routeScale;
+            ctx.globalAlpha = Math.min(0.42, (route.glowOpacity || 0.2) * 0.72);
+            ctx.stroke();
+
+            ctx.strokeStyle = coreColor;
+            ctx.shadowColor = coreColor;
+            ctx.shadowBlur = 5 * routeScale;
+            ctx.lineWidth = (primary ? 1.8 : 1.4) * routeScale;
+            ctx.globalAlpha = route.coreOpacity ?? 0.9;
+            ctx.stroke();
+
+            const u = (t * route.speed + route.offset) % 1;
+            const inv = 1 - u;
+            const bead = {
+              x: inv * inv * start.x + 2 * inv * u * control.x + u * u * end.x,
+              y: inv * inv * start.y + 2 * inv * u * control.y + u * u * end.y,
+            };
+            ctx.beginPath();
+            ctx.arc(bead.x, bead.y, (primary ? 2.2 : 1.6) * routeScale, 0, Math.PI * 2);
+            ctx.fillStyle = primary ? '#fff7d6' : '#f4e3b5';
+            ctx.shadowColor = coreColor;
+            ctx.shadowBlur = 9 * routeScale;
+            ctx.globalAlpha = 0.92;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
           });
         }
 
@@ -987,11 +1085,10 @@
             el.setAttribute('aria-pressed', String(k === key));
           });
           this.redrawCountryHighlight();
-          this.routeEntries.forEach(({ rt, coreMat, glowMat, arrowMat }) => {
-            const connected = rt.from === key || rt.to === key;
-            coreMat.opacity = connected ? 0.98 : 0.62;
-            glowMat.opacity = connected ? 0.44 : 0.24;
-            if (arrowMat) arrowMat.opacity = connected ? 0.98 : 0.62;
+          this.routeEntries.forEach((route) => {
+            const connected = route.rt.from === key || route.rt.to === key;
+            route.coreOpacity = connected ? 0.98 : 0.62;
+            route.glowOpacity = connected ? 0.44 : 0.24;
           });
         }
 
@@ -1183,6 +1280,7 @@
           const w = Math.max(1, Math.floor(rect.width));
           const h = Math.max(1, Math.floor(rect.height));
           this.renderer.setSize(w, h, false);
+          this.resizeRouteCanvas(w, h);
           this.camera.aspect = w / h;
           this.compact = this.camera.aspect < 0.95;
           this.camera.updateProjectionMatrix();
@@ -1263,14 +1361,18 @@
             m.screenX = (projected.x * 0.5 + 0.5) * globeViewport.clientWidth;
             m.screenY = (-projected.y * 0.5 + 0.5) * globeViewport.clientHeight;
             m.screenZ = projected.z;
+
+            // Routes stay anchored to the country surface, not to the animated
+            // pin sprite. Selection lift must not move a route endpoint.
+            m.pinRoot.getWorldPosition(worldPos);
+            projected.copy(worldPos).project(this.camera);
+            m.anchorScreenX = (projected.x * 0.5 + 0.5) * globeViewport.clientWidth;
+            m.anchorScreenY = (-projected.y * 0.5 + 0.5) * globeViewport.clientHeight;
           });
 
+          this.drawRoutes(t);
           this.updateLabels();
 
-          this.routeEntries.forEach((r) => {
-            const u = (t * r.speed + r.offset) % 1;
-            r.packet.position.copy(r.curve.getPointAt(u));
-          });
 
           this.renderer.render(this.scene, this.camera);
         }

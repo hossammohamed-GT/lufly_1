@@ -1445,6 +1445,14 @@ body.agents-map-in-view .aichat-intro {
   overflow: hidden;
   pointer-events: none;
 }
+.agents-globe-section .globe-route-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .globe-label {
   position: absolute;
   z-index: 1;
