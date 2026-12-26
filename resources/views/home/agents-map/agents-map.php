@@ -366,14 +366,6 @@ $earthTextureUrl = asset('frontend/vendor/earth/earth-no-clouds.jpg');
             <div data-agent-details-dialog-content></div>
         </dialog>
 
-        <div class="agents-map-legend" aria-label="<?= e(trans('home.agents_legend_label')) ?>">
-            <span class="legend-item"><i class="legend-swatch legend-swatch--factory" aria-hidden="true"></i><?= e(trans('home.agents_factory')) ?></span>
-            <span class="legend-item"><i class="legend-swatch legend-swatch--europe-hub" aria-hidden="true"></i><?= e(trans('home.agents_europe_hub')) ?></span>
-            <span class="legend-item"><i class="legend-swatch legend-swatch--dealer" aria-hidden="true"></i><?= e(trans('home.agents_role')) ?></span>
-            <span class="legend-item"><i class="legend-swatch legend-swatch--priority" aria-hidden="true"></i><?= e(trans('home.agents_priority_markets')) ?></span>
-            <span class="legend-item"><i class="legend-swatch legend-swatch--route" aria-hidden="true"></i><?= e(trans('home.agents_routes')) ?></span>
-            <span class="agents-map-legend-note"><?= e(trans('home.agents_legend_note')) ?></span>
-        </div>
     </div>
 </section>
 <?php endif; ?>

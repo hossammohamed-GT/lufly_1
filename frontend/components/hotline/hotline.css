@@ -1,0 +1,156 @@
+.hotline-widget,
+.hotline-widget * {
+    box-sizing: border-box;
+}
+
+.hotline-widget[hidden] {
+    display: none !important;
+}
+
+.hotline-widget {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: max-content;
+    max-width: min(350px, calc(100vw - 36px));
+    padding: 8px 8px 8px 10px;
+    border: 1px solid var(--ds-border, rgba(20, 45, 43, .16));
+    border-radius: 16px;
+    background: var(--ds-surface, #fff);
+    background: color-mix(in srgb, var(--ds-surface, #fff) 94%, transparent);
+    color: var(--ds-text, #17201f);
+    box-shadow: 0 12px 32px rgba(8, 25, 24, .16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-family: var(--font-body, inherit);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+}
+
+.hotline-widget.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.hotline-widget-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hotline-widget-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--ds-primary, #0e7c78);
+    color: #fff;
+}
+
+.hotline-widget-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.hotline-widget-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.hotline-widget-label {
+    color: var(--ds-text-muted, #66706d);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: .03em;
+}
+
+.hotline-widget-phone {
+    color: var(--ds-text, #17201f);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.hotline-widget-link:hover .hotline-widget-phone,
+.hotline-widget-link:focus-visible .hotline-widget-phone {
+    color: var(--ds-primary, #0e7c78);
+}
+
+.hotline-widget-link:focus-visible,
+.hotline-widget-close:focus-visible {
+    outline: 2px solid var(--ds-primary, #0e7c78);
+    outline-offset: 3px;
+    border-radius: 8px;
+}
+
+.hotline-widget-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--ds-border, rgba(20, 45, 43, .16));
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ds-text-muted, #66706d);
+    cursor: pointer;
+}
+
+.hotline-widget-close:hover {
+    color: var(--ds-text, #17201f);
+    background: var(--ds-surface-alt, #f1f5f3);
+}
+
+.hotline-widget-close svg {
+    width: 13px;
+    height: 13px;
+}
+
+@media (max-width: 520px) {
+    .hotline-widget {
+        left: 12px;
+        bottom: 12px;
+        max-width: calc(100vw - 24px);
+        padding: 7px;
+        border-radius: 14px;
+    }
+
+    .hotline-widget-icon {
+        flex-basis: 29px;
+        width: 29px;
+        height: 29px;
+    }
+
+    .hotline-widget-phone {
+        font-size: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hotline-widget {
+        transition: none;
+    }
+}
+
+@media print {
+    .hotline-widget {
+        display: none !important;
+    }
+}
