@@ -1454,25 +1454,31 @@ body.agents-map-in-view .aichat-intro {
   justify-content: center;
   gap: 2px;
   max-width: 170px;
-  padding: 6px 10px;
+  padding: 2px 4px;
   transform: translate(-50%, -50%);
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 999px;
-  color: #f4f8f6;
-  background: rgb(17 37 41 / 92%);
-  box-shadow: 0 4px 12px -5px rgb(0 0 0 / 48%);
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  background: transparent;
+  box-shadow: none;
   font: 600 13px/1.15 var(--font-body);
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  -webkit-text-stroke: 0.6px rgb(4 20 22 / 82%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 90%), 0 0 5px rgb(0 0 0 / 65%);
+  transition: color 150ms ease, text-shadow 150ms ease;
 }
 .globe-label-title, .globe-label-subtitle { display: block; }
-.globe-label-subtitle { color: #e2c488; font-size: 9px; }
+.globe-label-subtitle {
+  color: #f2d28c;
+  font-size: 9px;
+  -webkit-text-stroke-width: 0.3px;
+}
 .globe-label--factory {
-  padding: 9px 16px;
-  border-radius: 12px;
-  background: rgb(20 34 36 / 96%);
+  padding: 4px 6px;
+  border-radius: 0;
+  background: transparent;
   font-size: 16px;
   line-height: 1.1;
 }
@@ -1480,13 +1486,15 @@ body.agents-map-in-view .aichat-intro {
 .globe-label--factory .globe-label-subtitle { font-size: 11px; }
 .globe-label.is-selected,
 .globe-label.is-hovered {
-  border-color: #f0d8a8;
-  color: #fff;
-  background: #0e6f6e;
+  border-color: transparent;
+  color: #fff1c7;
+  background: transparent;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 90%), 0 0 6px rgb(240 216 168 / 55%);
 }
 .globe-label:focus-visible {
   outline: 2px solid #f0d8a8;
-  outline-offset: 3px;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .agents-map-details-dialog {
@@ -1574,8 +1582,8 @@ body.agents-map-in-view .aichat-intro {
   .agents-globe-section .agents-globe-modes { width: 100%; }
   .agents-globe-section .agents-map-count { display: none; }
   .agents-globe-section .agents-map-visual { height: 480px; min-height: 480px; }
-  .globe-label { max-width: 130px; padding: 5px 8px; font-size: 10px; }
-  .globe-label--factory { padding: 6px 10px; font-size: 12px; }
+  .globe-label { max-width: 130px; padding: 1px 2px; font-size: 10px; }
+  .globe-label--factory { padding: 3px 4px; font-size: 12px; }
   .globe-label--factory .globe-label-title { font-size: 12px; }
   .globe-label--factory .globe-label-subtitle { font-size: 9px; }
   .agents-map-card-identity { grid-template-columns: minmax(0, 1fr) 100px; gap: 10px; }
