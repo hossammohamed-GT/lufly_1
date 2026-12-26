@@ -518,6 +518,7 @@ class HomePromotionService
         }
         $chosen = is_array($chosen) ? $chosen : [];
         $title = (string) ($chosen['message'] ?? '');
+        $ctaLabel = trim((string) ($chosen['cta_label'] ?? ''));
 
         return array_merge($row, [
             'id' => $id,
@@ -525,7 +526,8 @@ class HomePromotionService
             'message' => $title,
             'eyebrow' => (string) ($chosen['eyebrow'] ?? ''),
             'description' => (string) ($chosen['description'] ?? ''),
-            'cta_label' => (string) ($chosen['cta_label'] ?? ''),
+            // Keep an empty CTA null so the views can use their localized default.
+            'cta_label' => $ctaLabel !== '' ? $ctaLabel : null,
             'alt_text' => (string) ($chosen['alt_text'] ?? $title),
             'translations' => $map,
             'url' => $this->resolveTargetUrl($row),
