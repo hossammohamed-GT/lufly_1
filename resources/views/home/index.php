@@ -6,6 +6,7 @@
 <?php
  ?>
 <?= $component('categories', ['categories' => $categories ?? []]) ?>
+<?= $component('promotions', ['promotions' => $promotions ?? null]) ?>
 <?= $component('inspiration') ?>
 <?= $component('rituals') ?>
 <?php $component('central-vacuum'); ?>
