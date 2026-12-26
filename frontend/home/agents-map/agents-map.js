@@ -67,6 +67,15 @@
   }
 
       const GLOBE_RADIUS = 1.88;
+      // Control-point tuning for the routes that shared a lane in the default
+      // composition. Each pair is [lateral bend, additional arc lift].
+      const ROUTE_CURVE_OVERRIDES = {
+        'turkey:uae': [-0.29, 0.28],
+        'turkey:bahrain': [-0.01, 0.04],
+        'turkey:qatar': [0.045, 0.15],
+        'turkey:oman': [-0.06, 0.25],
+        'turkey:kuwait': [-0.40, 0.16],
+      };
 
       function latLonToVec3(lat, lon, r) {
         const phi = (90 - lat) * (Math.PI / 180);
@@ -870,10 +879,16 @@
             const radial = mid.clone().normalize();
             const side = new THREE.Vector3().crossVectors(radial, chord).normalize();
 
-            // Lift the arc a little farther above the sphere so neighboring routes
-            // read as separate lanes instead of sitting on the surface.
-            const altitude = GLOBE_RADIUS + Math.min(0.68, 0.20 + dist * 0.32);
-            const control = mid.clone().normalize().multiplyScalar(altitude).addScaledVector(side, rt.curve_bend * dist * 0.30);
+            // Give routes from the same origin their own lane. The endpoints remain
+            // anchored, while the middle of each curve gets its own height and bend.
+            const originRoutes = NETWORK_DATA.routes.filter((candidate) => candidate.from === rt.from);
+            const routeIndex = originRoutes.indexOf(rt);
+            const lane = routeIndex - (originRoutes.length - 1) / 2;
+            const override = ROUTE_CURVE_OVERRIDES[`${rt.from}:${rt.to}`];
+            const bend = override ? override[0] : rt.curve_bend + lane * 0.045;
+            const lift = override ? override[1] : Math.abs(lane) * 0.03;
+            const altitude = GLOBE_RADIUS + Math.min(0.82, 0.20 + dist * 0.32 + lift);
+            const control = mid.clone().normalize().multiplyScalar(altitude).addScaledVector(side, bend * dist * 0.42);
             const curve = new THREE.QuadraticBezierCurve3(start, control, end);
 
             const isFromFactory = rt.from === 'turkey';
