@@ -50,11 +50,11 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
                     </span>
                 </a>
-                <a href="#rituals" class="hero-cta hero-cta--story" data-hero-story>
+                <a href="<?= e(route('contact')) ?>" class="hero-cta hero-cta--story">
                     <span class="hero-cta-play" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
                     </span>
-                    <span class="hero-cta-story-text"><?= e(trans('home.hero_cta_story')) ?></span>
+                    <span class="hero-cta-story-text"><?= e(trans('home.hero_cta_contact')) ?></span>
                 </a>
             </div>
         </div>

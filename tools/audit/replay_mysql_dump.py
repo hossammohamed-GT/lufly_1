@@ -150,6 +150,8 @@ def build_scratch():
     live.row_factory = sqlite3.Row
     tables = [r[0] for r in live.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+    # db:patch bookkeeping table: runtime state, never part of the canonical dump
+    tables = [t for t in tables if t != 'sql_patches']
     scratch = sqlite3.connect(SCRATCH)
     for t in tables:
         scratch.execute(live.execute(

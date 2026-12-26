@@ -243,7 +243,7 @@ return [
     'hero_title_4' => 'Dönüştürüyoruz.',
     'hero_desc' => 'İsviçre mühendisliğiyle geliştirilen bataryalar, duş sistemleri ve akıllı su teknolojileri; sessizlik, hassasiyet ve güzellik talep eden mimari için sertifikalı malzemelerden şekillendirildi.',
     'hero_cta_primary' => 'Koleksiyonları Keşfet',
-    'hero_cta_story' => 'Hikâyemizi İzleyin',
+    'hero_cta_contact' => 'Bize Ulaşın',
     'hero_scroll' => 'Keşfetmek İçin Kaydır',
     'hero_tabs_label' => 'Koleksiyonlar',
     'hero_tab_bathroom' => 'Banyo',

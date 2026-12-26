@@ -1,0 +1,130 @@
+.home-popup,
+.home-popup * {
+    box-sizing: border-box;
+}
+
+.home-popup[hidden] {
+    display: none !important;
+}
+
+.home-popup {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    padding: clamp(18px, 4vw, 48px);
+    opacity: 0;
+    transition: opacity .22s ease;
+}
+
+.home-popup.is-visible {
+    opacity: 1;
+}
+
+.home-popup-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 18, 18, .76);
+    backdrop-filter: blur(10px);
+}
+
+.home-popup-card {
+    position: relative;
+    z-index: 1;
+    width: min(92vw, 1100px);
+    max-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .34);
+    border-radius: 18px;
+    background: #f3f5f2;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .42);
+    transform: translateY(12px) scale(.985);
+    transition: transform .22s ease;
+}
+
+.home-popup.is-visible .home-popup-card {
+    transform: translateY(0) scale(1);
+}
+
+.home-popup-image-link {
+    display: block;
+    width: 100%;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.home-popup-image {
+    display: block;
+    width: 100%;
+    height: min(82vh, 720px);
+    margin: 0;
+    object-fit: contain;
+    object-position: center;
+    background: #f3f5f2;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.home-popup-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .48);
+    border-radius: 50%;
+    background: rgba(12, 25, 25, .72);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+}
+
+.home-popup-close:hover,
+.home-popup-close:focus-visible {
+    background: rgba(12, 25, 25, .92);
+}
+
+.home-popup-close svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+@media (max-width: 600px) {
+    .home-popup {
+        padding: 14px;
+    }
+
+    .home-popup-card {
+        width: 100%;
+        border-radius: 12px;
+    }
+
+    .home-popup-image {
+        height: min(76vh, 560px);
+    }
+
+    .home-popup-close {
+        top: 10px;
+        right: 10px;
+        width: 36px;
+        height: 36px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-popup,
+    .home-popup-card {
+        transition: none;
+    }
+}

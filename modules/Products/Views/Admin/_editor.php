@@ -122,15 +122,22 @@ use Modules\Products\Services\ProductService; $pid = (int) $product->id; $locale
     </div>
     <?php return (string) ob_get_clean(); }; $saveBtn = static fn (): string => '<div class="editor-save-row"><button type="submit" class="btn btn-sm btn-primary">' . e(trans('common.save')) . '</button><span class="editor-saved" data-saved-flag hidden>✓ ' . e(trans('common.saved')) . '</span></div>'; ?>
 <div class="card-editor" data-editor-root data-product-id="<?= $pid ?>">
+    <div class="adm-inline-editor-bar">
+        <div><strong><?= e(trans('products.edit_all_fields')) ?></strong><span><?= e(trans('products.inline_editor_hint')) ?></span></div>
+        <button type="button" class="btn btn-sm btn-ghost adm-inline-editor-close" data-inline-editor-close aria-label="<?= e(trans('common.close')) ?>">×</button>
+    </div>
     <?php  ?>
     <nav class="adm-steps" data-editor-steps role="tablist" aria-label="<?= e(trans('products.expand_editor')) ?>">
         <button type="button" class="adm-step-btn is-active" data-step-btn="media" role="tab" aria-selected="true"><?= e(trans('products.images_title')) ?></button>
         <button type="button" class="adm-step-btn" data-step-btn="basics" role="tab" aria-selected="false"><?= e(trans('products.section_basics')) ?></button>
+        <button type="button" class="adm-step-btn" data-step-btn="texts" role="tab" aria-selected="false"><?= e(trans('common.translations')) ?></button>
         <button type="button" class="adm-step-btn" data-step-btn="prices" role="tab" aria-selected="false"><?= e(trans('products.section_variants')) ?></button>
         <button type="button" class="adm-step-btn" data-step-btn="specs" role="tab" aria-selected="false"><?= e(trans('products.section_specs')) ?></button>
+        <button type="button" class="adm-step-btn" data-step-btn="dimensions" role="tab" aria-selected="false"><?= e(trans('products.section_dimensions')) ?></button>
         <button type="button" class="adm-step-btn" data-step-btn="features" role="tab" aria-selected="false"><?= e(trans('products.section_features')) ?></button>
         <button type="button" class="adm-step-btn" data-step-btn="relations" role="tab" aria-selected="false"><?= e(trans('products.section_relations')) ?></button>
         <button type="button" class="adm-step-btn" data-step-btn="files" role="tab" aria-selected="false"><?= e(trans('products.section_documents')) ?></button>
+        <button type="button" class="adm-step-btn" data-step-btn="seo" role="tab" aria-selected="false"><?= e(trans('products.section_seo')) ?></button>
     </nav>
 
     <div class="adm-step-panel" data-step-panel="media">
@@ -169,7 +176,9 @@ use Modules\Products\Services\ProductService; $pid = (int) $product->id; $locale
         <p class="field-help"><?= e(trans('products.keywords_note')) ?></p>
         <?= $saveBtn() ?>
     </form>
+    </div>
 
+    <div class="adm-step-panel" data-step-panel="texts" hidden>
     <form class="editor-block" data-section-form="texts" method="post" action="<?= e($sectionUrl('texts')) ?>">
         <?= csrf_field() ?>
         <h3 class="editor-block-title"><?= e(trans('common.translations')) ?></h3>
@@ -218,7 +227,9 @@ use Modules\Products\Services\ProductService; $pid = (int) $product->id; $locale
         <template id="spec-template-<?= $pid ?>"><?= $specRow('__INDEX__', []) ?></template>
         <?= $saveBtn() ?>
     </form>
+    </div>
 
+    <div class="adm-step-panel" data-step-panel="dimensions" hidden>
     <form class="editor-block" data-section-form="dimensions" method="post" action="<?= e($sectionUrl('dimensions')) ?>">
         <?= csrf_field() ?>
         <h3 class="editor-block-title"><?= e(trans('products.section_dimensions')) ?></h3>
@@ -292,7 +303,9 @@ use Modules\Products\Services\ProductService; $pid = (int) $product->id; $locale
         <?php endforeach; ?>
         <?= $saveBtn() ?>
     </form>
+    </div>
 
+    <div class="adm-step-panel" data-step-panel="seo" hidden>
     <form class="editor-block" data-section-form="seo" method="post" action="<?= e($sectionUrl('seo')) ?>">
         <?= csrf_field() ?>
         <h3 class="editor-block-title"><?= e(trans('products.section_seo')) ?></h3>
