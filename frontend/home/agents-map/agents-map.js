@@ -870,7 +870,9 @@
             const radial = mid.clone().normalize();
             const side = new THREE.Vector3().crossVectors(radial, chord).normalize();
 
-            const altitude = GLOBE_RADIUS + Math.min(0.48, 0.14 + dist * 0.24);
+            // Lift the arc a little farther above the sphere so neighboring routes
+            // read as separate lanes instead of sitting on the surface.
+            const altitude = GLOBE_RADIUS + Math.min(0.68, 0.20 + dist * 0.32);
             const control = mid.clone().normalize().multiplyScalar(altitude).addScaledVector(side, rt.curve_bend * dist * 0.30);
             const curve = new THREE.QuadraticBezierCurve3(start, control, end);
 
@@ -892,15 +894,16 @@
             });
             this.routesGroup.add(new THREE.Mesh(shadowGeo, shadowMat));
 
-            // 2) Exact IMAGE 2 unified warm ivory/champagne primary routes + subtle muted champagne-teal secondary routes
-            const coreColor = isPrimary ? '#fff2d2' : '#d6e3df';
-            const casingColor = isPrimary ? '#e2be7a' : '#89aca8';
+            // 2) Warm gold primary routes with a stronger, readable champagne-teal
+            // secondary palette. The darker casing keeps both colors visible on land.
+            const coreColor = isPrimary ? '#ffd27a' : '#b9ddd7';
+            const casingColor = isPrimary ? '#c28a3e' : '#6f9f99';
 
             const coreGeo = new THREE.TubeGeometry(curve, 64, isPrimary ? 0.0056 : 0.0042, 8, false);
             const coreMat = new THREE.MeshBasicMaterial({
               color: new THREE.Color(coreColor),
               transparent: true,
-              opacity: isPrimary ? 0.94 : 0.78
+              opacity: isPrimary ? 0.98 : 0.86
             });
             this.routesGroup.add(new THREE.Mesh(coreGeo, coreMat));
 
@@ -909,7 +912,7 @@
             const glowMat = new THREE.MeshBasicMaterial({
               color: new THREE.Color(casingColor),
               transparent: true,
-              opacity: isPrimary ? 0.28 : 0.16,
+              opacity: isPrimary ? 0.34 : 0.22,
               depthWrite: false
             });
             this.routesGroup.add(new THREE.Mesh(glowGeo, glowMat));
@@ -917,7 +920,7 @@
             // 3) Subtle warm ivory traveling pulse bead along the geodesic curve
             const beadGeo = new THREE.SphereGeometry(isPrimary ? 0.011 : 0.008, 10, 10);
             const beadMat = new THREE.MeshBasicMaterial({
-              color: new THREE.Color(isPrimary ? '#fff9ea' : '#e6f0ee'),
+              color: new THREE.Color(isPrimary ? '#fff0c2' : '#d8f0eb'),
               transparent: true,
               opacity: isPrimary ? 0.92 : 0.72
             });
@@ -971,9 +974,9 @@
           this.redrawCountryHighlight();
           this.routeEntries.forEach(({ rt, coreMat, glowMat, arrowMat }) => {
             const connected = rt.from === key || rt.to === key;
-            coreMat.opacity = connected ? 0.98 : 0.45;
-            glowMat.opacity = connected ? 0.44 : 0.16;
-            if (arrowMat) arrowMat.opacity = connected ? 0.98 : 0.45;
+            coreMat.opacity = connected ? 0.98 : 0.62;
+            glowMat.opacity = connected ? 0.44 : 0.24;
+            if (arrowMat) arrowMat.opacity = connected ? 0.98 : 0.62;
           });
         }
 
