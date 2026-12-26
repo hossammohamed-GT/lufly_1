@@ -118,12 +118,16 @@ $isoByKey = [
     'jordan' => '400', 'kuwait' => '414', 'libya' => '434', 'morocco' => '504',
     'algeria' => '012', 'poland' => '616', 'italy' => '380', 'spain' => '724',
 ];
-$flagByKey = [
-    'turkey' => '🇹🇷', 'czechia' => '🇨🇿', 'egypt' => '🇪🇬', 'uae' => '🇦🇪',
-    'saudi_arabia' => '🇸🇦', 'oman' => '🇴🇲', 'qatar' => '🇶🇦', 'bahrain' => '🇧🇭',
-    'jordan' => '🇯🇴', 'kuwait' => '🇰🇼', 'libya' => '🇱🇾', 'morocco' => '🇲🇦',
-    'algeria' => '🇩🇿', 'poland' => '🇵🇱', 'italy' => '🇮🇹', 'spain' => '🇪🇸',
+$flagCodeByKey = [
+    'turkey' => 'tr', 'czechia' => 'cz', 'egypt' => 'eg', 'uae' => 'ae',
+    'saudi_arabia' => 'sa', 'oman' => 'om', 'qatar' => 'qa', 'bahrain' => 'bh',
+    'jordan' => 'jo', 'kuwait' => 'kw', 'libya' => 'ly', 'morocco' => 'ma',
+    'algeria' => 'dz', 'poland' => 'pl', 'italy' => 'it', 'spain' => 'es',
 ];
+$flagUrlByKey = [];
+foreach ($flagCodeByKey as $flagKey => $flagCode) {
+    $flagUrlByKey[$flagKey] = asset('frontend/vendor/earth/flags/' . $flagCode . '.svg');
+}
 
 $globeAgents = [];
 foreach ($agentPoints as $key => $point) {
@@ -159,7 +163,6 @@ foreach ($agentPoints as $key => $point) {
         'is_dealer' => $isDealer,
         'origin' => $routeOrigins[$key] ?? null,
         'iso' => $isoByKey[$key] ?? '',
-        'flag' => $flagByKey[$key] ?? '🌍',
     ];
 }
 $globeJson = json_encode(
@@ -170,32 +173,34 @@ if ($globeJson === false) {
     $globeJson = '{"agents":[],"routes":[]}';
 }
 $worldAtlasUrl = asset('frontend/vendor/world-atlas/countries-110m.json');
+$earthTextureUrl = asset('frontend/vendor/earth/earth-no-clouds.jpg');
 ?>
 <?php if ($agentPoints !== []): ?>
-<section class="agents-map-section agents-globe-section scroll-section" id="global-agents" aria-labelledby="agents-map-title" data-agents-globe data-selected="<?= e($firstAgent) ?>" data-world-atlas="<?= e($worldAtlasUrl) ?>" data-map-reset-label="<?= e(trans('home.agents_map_reset')) ?>" data-map-loading="<?= e(trans('home.agents_map_loading')) ?>" data-map-error="<?= e(trans('home.agents_map_error')) ?>">
+<section class="agents-map-section agents-globe-section scroll-section" id="global-agents" aria-labelledby="agents-map-title" data-agents-globe data-selected="<?= e($firstAgent) ?>" data-world-atlas="<?= e($worldAtlasUrl) ?>" data-earth-texture="<?= e($earthTextureUrl) ?>" data-map-reset-label="<?= e(trans('home.agents_map_reset')) ?>" data-map-loading="<?= e(trans('home.agents_map_loading')) ?>" data-map-error="<?= e(trans('home.agents_map_error')) ?>">
     <div class="container">
         <header class="agents-map-heading scroll-reveal">
-            <div>
+            <div class="agents-map-heading-copy">
                 <span class="section-tag"><?= e(trans('home.agents_tag')) ?></span>
-                <h2 class="section-title" id="agents-map-title"><?= e(trans('home.agents_title')) ?></h2>
+                <h2 class="section-title" id="agents-map-title"><?= e(trans('home.agents_title_start')) ?><span class="agents-title-accent"><?= e(trans('home.agents_title_accent')) ?></span></h2>
                 <p class="agents-map-intro"><?= e(trans('home.agents_desc')) ?></p>
             </div>
-            <span class="agents-map-count">
-                <span aria-hidden="true"></span>
-                <?= e(trans('home.agents_network_label')) ?>
-            </span>
+            <div class="agents-globe-header-controls">
+                <div class="agents-globe-modes" role="tablist" aria-label="<?= e(trans('home.agents_map_title')) ?>">
+                    <button type="button" class="mode-btn active" id="mode-factory-btn" data-globe-mode="factory" role="tab" aria-selected="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4 20V8l5 4V8l5 4V4h6v16"/></svg>
+                        <span><?= e(trans('home.agents_mode_factory')) ?></span>
+                    </button>
+                    <button type="button" class="mode-btn" id="mode-network-btn" data-globe-mode="network" role="tab" aria-selected="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/></svg>
+                        <span><?= e(trans('home.agents_mode_network')) ?></span>
+                    </button>
+                </div>
+                <span class="agents-map-count">
+                    <span aria-hidden="true"></span>
+                    <?= e(trans('home.agents_network_label')) ?>
+                </span>
+            </div>
         </header>
-
-        <div class="agents-globe-modes" role="tablist" aria-label="<?= e(trans('home.agents_map_title')) ?>">
-            <button type="button" class="mode-btn active" id="mode-factory-btn" data-globe-mode="factory" role="tab" aria-selected="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4 20V8l5 4V8l5 4V4h6v16"/></svg>
-                <span><?= e(trans('home.agents_mode_factory')) ?></span>
-            </button>
-            <button type="button" class="mode-btn" id="mode-network-btn" data-globe-mode="network" role="tab" aria-selected="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/></svg>
-                <span><?= e(trans('home.agents_mode_network')) ?></span>
-            </button>
-        </div>
 
         <div class="agents-map-layout agents-globe-layout">
             <script type="application/json" data-globe-network><?= $globeJson ?></script>
@@ -214,7 +219,7 @@ $worldAtlasUrl = asset('frontend/vendor/world-atlas/countries-110m.json');
                  aria-label="<?= e(trans('home.agents_map_desc')) ?>">
                 <div class="globe-viewport" id="globe-viewport">
                     <canvas id="globe-canvas" aria-label="<?= e(trans('home.agents_map_title')) ?>"></canvas>
-                    <div id="globe-labels" aria-hidden="true"></div>
+                    <div id="globe-labels" aria-label="<?= e(trans('home.agents_map_title')) ?>"></div>
                 </div>
                 <?php if (!$hasFactoryHub): ?>
                     <span class="agents-map-location-data"
@@ -282,14 +287,25 @@ $worldAtlasUrl = asset('frontend/vendor/world-atlas/countries-110m.json');
                        borrowed from another country and no panel is left empty. */
                     $needsExportOffice = $phone === '' && $email === '';
                 ?>
-                    <div class="agents-map-card"
+                    <div class="agents-map-card<?= $isFactoryHub ? ' agents-map-card--factory' : '' ?>"
                          id="agent-card-<?= e($key) ?>"
                          data-agent-card="<?= e($key) ?>"
                          data-card-type="<?= e($pinType) ?>"
                          <?= $key === $firstAgent ? '' : 'hidden' ?>>
-                        <span class="agents-map-card-country"><?= e($countryName) ?></span>
-                        <h3><?= e($name) ?></h3>
-                        <p class="agents-map-card-role"><?= e($role) ?></p>
+                        <div class="agents-map-card-identity">
+                            <div class="agents-map-card-identity-copy">
+                                <span class="agents-map-card-country"><img class="agents-map-card-flag" src="<?= e($flagUrlByKey[$key] ?? '') ?>" alt="" width="20" height="15" aria-hidden="true"><?= e($countryName) ?></span>
+                                <h3><?= e($name) ?></h3>
+                                <p class="agents-map-card-role"><?= e($role) ?></p>
+                            </div>
+                            <?php if ($isFactoryHub): ?>
+                                <div class="agents-map-card-photo">
+                                    <img src="<?= e(asset('frontend/vendor/earth/lufly-factory.jpg')) ?>" alt="LUFLY Factory headquarters" width="180" height="130" loading="lazy">
+                                </div>
+                            <?php else: ?>
+                                <div class="agents-map-card-country-mark" aria-hidden="true"><img src="<?= e($flagUrlByKey[$key] ?? '') ?>" alt="" width="40" height="30"></div>
+                            <?php endif; ?>
+                        </div>
                         <?php if ($description !== ''): ?>
                             <p class="agents-map-card-description"><?= e($description) ?></p>
                         <?php elseif (!$hasContactDetails && $pinType === 'agent'): ?>
@@ -297,25 +313,25 @@ $worldAtlasUrl = asset('frontend/vendor/world-atlas/countries-110m.json');
                         <?php endif; ?>
                         <ul class="agents-map-contact">
                             <?php if ($project !== ''): ?>
-                                <li><span><?= e(trans('home.agents_project_label')) ?></span><?= e($project) ?></li>
+                                <li class="agents-map-contact-project"><span><?= e(trans('home.agents_project_label')) ?></span><?= e($project) ?></li>
                             <?php endif; ?>
                             <?php if ($city !== ''): ?>
-                                <li><span><?= e(trans('home.agents_city_label')) ?></span><?= e($city) ?></li>
+                                <li class="agents-map-contact-city"><span><?= e(trans('home.agents_city_label')) ?></span><?= e($city) ?></li>
                             <?php endif; ?>
                             <?php if ($address !== ''): ?>
-                                <li><span><?= e(trans('home.agents_address_label')) ?></span><?= e($address) ?></li>
+                                <li class="agents-map-contact-address"><span><?= e(trans('home.agents_address_label')) ?></span><?= e($address) ?></li>
                             <?php endif; ?>
                             <?php if ($coverage !== ''): ?>
-                                <li><span><?= e(trans('home.agents_coverage_label')) ?></span><?= e($coverage) ?></li>
+                                <li class="agents-map-contact-coverage"><span><?= e(trans('home.agents_coverage_label')) ?></span><?= e($coverage) ?></li>
                             <?php endif; ?>
                             <?php if ($contactPerson !== ''): ?>
-                                <li><span><?= e(trans('home.agents_contact_person_label')) ?></span><?= e($contactPerson) ?></li>
+                                <li class="agents-map-contact-person"><span><?= e(trans('home.agents_contact_person_label')) ?></span><?= e($contactPerson) ?></li>
                             <?php endif; ?>
                             <?php if ($phone !== ''): ?>
-                                <li><span><?= e(trans('home.agents_phone_label')) ?></span><a href="tel:<?= e(preg_replace('/[^+0-9]/', '', $phone) ?? '') ?>"><?= e($phone) ?></a></li>
+                                <li class="agents-map-contact-phone"><span><?= e(trans('home.agents_phone_label')) ?></span><a href="tel:<?= e(preg_replace('/[^+0-9]/', '', $phone) ?? '') ?>"><?= e($phone) ?></a></li>
                             <?php endif; ?>
                             <?php if ($email !== ''): ?>
-                                <li><span><?= e(trans('home.agents_email_label')) ?></span><a href="mailto:<?= e($email) ?>"><?= e($email) ?></a></li>
+                                <li class="agents-map-contact-email"><span><?= e(trans('home.agents_email_label')) ?></span><a href="mailto:<?= e($email) ?>"><?= e($email) ?></a></li>
                             <?php endif; ?>
                         </ul>
                         <?php if ($needsExportOffice): ?>
@@ -327,6 +343,13 @@ $worldAtlasUrl = asset('frontend/vendor/world-atlas/countries-110m.json');
                                 <a href="mailto:<?= e($exportEmail) ?>"><?= e($exportEmail) ?></a>
                             </div>
                         <?php endif; ?>
+                        <button type="button" class="agents-map-card-cta" data-agent-details-open>
+                            <span class="agents-map-card-cta-label">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg>
+                                <?= e(trans($isFactoryHub ? 'home.agents_cta_factory' : 'home.agents_cta_partner')) ?>
+                            </span>
+                            <span class="agents-map-card-cta-arrow" aria-hidden="true">→</span>
+                        </button>
                     </div>
                 <?php endforeach; ?>
                 </div>
@@ -337,6 +360,11 @@ $worldAtlasUrl = asset('frontend/vendor/world-atlas/countries-110m.json');
                 </div>
             </aside>
         </div>
+
+        <dialog class="agents-map-details-dialog" data-agent-details-dialog aria-label="<?= e(trans('home.agents_details_label')) ?>">
+            <button type="button" class="agents-map-details-dialog-close" data-agent-details-close aria-label="<?= e(trans('common.close')) ?>">×</button>
+            <div data-agent-details-dialog-content></div>
+        </dialog>
 
         <details class="agents-globe-directory">
             <summary><?= e(trans('home.agents_directory_label')) ?></summary>

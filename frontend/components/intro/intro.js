@@ -226,14 +226,18 @@
     const startTime = performance.now();
     const inkStart = 1750;
     const inkDuration = 3900;
+    // Preserve the complete reveal and ink animation. Only the final hold is
+    // tightened: a short pause after ink ends, then the existing curtain transition.
+    const curtainStart = inkStart + inkDuration + 150;
+    const finishAt = curtainStart + 600;
     letterGroups.forEach((group, index) => {
       introTimers.push(setTimeout(() => {
         group.forEach((element) => element.classList.add('in'));
       }, 40 + index * 105));
     });
     introTimers.push(setTimeout(() => logoWrap.classList.add('ink-phase'), inkStart + 20));
-    introTimers.push(setTimeout(() => wipeCurtain.classList.add('step-up'), 6350));
-    introTimers.push(setTimeout(() => finish(true), 6950));
+    introTimers.push(setTimeout(() => wipeCurtain.classList.add('step-up'), curtainStart));
+    introTimers.push(setTimeout(() => finish(true), finishAt));
     introTimers.push(setTimeout(() => finish(false), 9000));
 
     const loop = (now) => {
@@ -241,7 +245,7 @@
       const elapsed = now - startTime;
       const phase = elapsed >= inkStart ? Math.min(1, (elapsed - inkStart) / inkDuration) : 0;
       inkEngine.render(elapsed * 0.001, phase);
-      if (elapsed < 6950) inkRafId = requestAnimationFrame(loop);
+      if (elapsed < finishAt) inkRafId = requestAnimationFrame(loop);
     };
     inkRafId = requestAnimationFrame(loop);
   }

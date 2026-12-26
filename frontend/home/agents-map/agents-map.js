@@ -21,6 +21,7 @@
 
   const agentMap = Object.fromEntries(NETWORK_DATA.agents.map((agent) => [agent.key, agent]));
   const worldAtlasUrl = root.dataset.worldAtlas || '';
+  const earthTextureUrl = root.dataset.earthTexture || '';
   const mapErrorMessage = root.dataset.mapError || 'The interactive map could not be loaded.';
   const mapLoadingMessage = root.dataset.mapLoading || 'Loading interactive map…';
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,14 +96,15 @@
           this.rafId = null;
           this.startTime = performance.now();
 
-          // Geographically focused, large-scale framing centered on Europe, North Africa, Middle East & Gulf
-          const initRot = latLonToTargetRotation(35.2, 23.8);
+          // Open the first view over the whole network, not a close-up of the Gulf.
+          // The screen-space label layout below keeps the pins readable at this scale.
+          const initRot = latLonToTargetRotation(32.5, 24.0);
           this.rotY = initRot.rotY;
           this.rotX = initRot.rotX;
           this.targetRotY = initRot.rotY;
           this.targetRotX = initRot.rotX;
-          this.fitCamZ = 4.62;
-          this.camZ = 4.62;
+          this.fitCamZ = 5.2;
+          this.camZ = 5.2;
           this.viewZoom = 1;
           this.targetViewZoom = 1;
           this.hasSized = false;
@@ -114,25 +116,9 @@
           this.markerEntries = [];
           this.routeEntries = [];
           this.labelNodes = {};
-
-          // Hand-tuned screen-space label offsets (px) so ALL 16 countries display cleanly without overlap!
-          this.labelOffsets = {
-            spain:        { dx:  18, dy:  -2 },
-            morocco:      { dx:  16, dy:  14 },
-            algeria:      { dx:  18, dy:   0 },
-            libya:        { dx:  18, dy:   8 },
-            egypt:        { dx:  16, dy:  14 },
-            jordan:       { dx:  16, dy: -14 },
-            saudi_arabia: { dx: -62, dy:  22 },
-            kuwait:       { dx:  20, dy: -18 },
-            bahrain:      { dx:  24, dy:  -4 },
-            qatar:        { dx:  28, dy:  10 },
-            uae:          { dx: -16, dy:  22 },
-            oman:         { dx:  26, dy:  24 },
-            italy:        { dx:  16, dy:   8 },
-            czechia:      { dx: -36, dy: -24 },
-            poland:       { dx:  18, dy: -14 }
-          };
+          this.labelSizes = {};
+          this.earthImage = null;
+          this.earthImagePromise = null;
 
           this.init();
         }
@@ -153,14 +139,14 @@
 
             this.scene = new THREE.Scene();
             this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-            this.camera.position.set(0, 0.28, this.camZ);
+            this.camera.position.set(0, 0, this.camZ);
 
             // Natural architectural studio lighting (warm ivory key, cool slate fill, subtle rim — zero harsh sci-fi glare)
-            this.scene.add(new THREE.AmbientLight(0xc8d2d2, 0.56));
-            const keyLight = new THREE.DirectionalLight(0xfff3de, 0.96);
+            this.scene.add(new THREE.AmbientLight(0xd8e0dc, 0.82));
+            const keyLight = new THREE.DirectionalLight(0xfff3de, 0.72);
             keyLight.position.set(4.8, 4.4, 5.2);
             this.scene.add(keyLight);
-            const fillLight = new THREE.DirectionalLight(0x7aa6ad, 0.34);
+            const fillLight = new THREE.DirectionalLight(0x9ab8b8, 0.42);
             fillLight.position.set(-4.6, -1.8, 3.4);
             this.scene.add(fillLight);
             const rimLight = new THREE.DirectionalLight(0xeef5f4, 0.26);
@@ -191,7 +177,7 @@
             const sphereMat = new THREE.MeshPhongMaterial({
               map: this.globeTexture,
               bumpMap: this.bumpTexture,
-              bumpScale: 0.118,
+              bumpScale: 0.035,
               specularMap: this.specTexture,
               specular: new THREE.Color(0x1f535c),
               shininess: 20
@@ -276,6 +262,7 @@
 
             this.isWebGL = true;
             this.resize();
+            this.render(0);
             this.bindPointer();
             if ('ResizeObserver' in window) {
               this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -284,6 +271,7 @@
             this.start();
           } catch (err) {
             this.isWebGL = false;
+            console.error('Unable to initialize the interactive globe:', err);
           }
         }
 
@@ -339,6 +327,24 @@
           return tc;
         }
 
+        loadEarthImage() {
+          if (!earthTextureUrl || typeof Image === 'undefined') return Promise.resolve(null);
+          if (this.earthImagePromise) return this.earthImagePromise;
+          this.earthImagePromise = new Promise((resolve) => {
+            const image = new Image();
+            image.onload = () => {
+              this.earthImage = image;
+              resolve(image);
+            };
+            image.onerror = () => {
+              this.earthImage = null;
+              resolve(null);
+            };
+            image.src = earthTextureUrl;
+          });
+          return this.earthImagePromise;
+        }
+
         paintBaseOcean() {
           const ctx = this.texCanvas.getContext('2d');
           const bctx = this.bumpCanvas.getContext('2d');
@@ -368,6 +374,23 @@
             ctx.fillStyle = rg;
             ctx.fillRect(0, 0, W, H);
           });
+
+          // A real Blue Marble texture supplies the terrain, coastlines and ocean
+          // detail. The cool grade keeps it in the same architectural palette as
+          // the rest of the page without turning the continents into flat stone.
+          if (this.earthImage) {
+            ctx.save();
+            ctx.filter = 'saturate(.72) contrast(1.03) brightness(1.02)';
+            ctx.drawImage(this.earthImage, 0, 0, W, H);
+            ctx.filter = 'none';
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.fillStyle = 'rgba(150, 170, 170, .25)';
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = 'rgba(5, 27, 33, .04)';
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          }
 
           // Subtle fine meridian/parallel micro-lines like IMAGE 2's whisper-faint latitude hairlines
           ctx.strokeStyle = 'rgba(215, 228, 226, 0.055)';
@@ -399,6 +422,7 @@
               return;
             }
             const topo = await resp.json();
+            await this.loadEarthImage();
             const countries = window.topojson.feature(topo, topo.objects.countries);
 
             this.paintBaseOcean();
@@ -431,85 +455,61 @@
               return true;
             };
 
-            // Pass 1: Subtle dark bathymetric coastal shelf (exact IMAGE 2 moody depth — NO bright turquoise!)
+            // Pass 1: a restrained coastal shelf, drawn as a stroke so the
+            // photographic land and ocean underneath remain visible.
             ctx.save();
-            ctx.shadowColor = 'rgba(14, 58, 66, 0.55)';
-            ctx.shadowBlur = 14;
+            ctx.shadowColor = 'rgba(2, 16, 20, 0.62)';
+            ctx.shadowBlur = 7;
+            ctx.strokeStyle = 'rgba(8, 42, 50, 0.58)';
+            ctx.lineWidth = 3;
             countries.features.forEach((f) => {
               if (!traceFeat(ctx, f)) return;
-              ctx.fillStyle = '#0a2d35';
-              ctx.fill();
+              ctx.stroke();
             });
             ctx.restore();
 
-            ctx.save();
-            ctx.shadowColor = 'rgba(2, 16, 20, 0.92)';
-            ctx.shadowBlur = 10;
-            ctx.shadowOffsetX = 4;
-            ctx.shadowOffsetY = 5;
-            countries.features.forEach((f) => {
-              if (!traceFeat(ctx, f)) return;
-              ctx.fillStyle = '#062b32';
-              ctx.fill();
-            });
-            ctx.restore();
-
-            // Pass 2: Exact IMAGE 2 Muted Natural Earth & Weathered Stone Continents (rich contrast for ivory routes!)
-            const stoneGrad = ctx.createLinearGradient(0, 0, W, H);
-            stoneGrad.addColorStop(0.0, '#827c6c');
-            stoneGrad.addColorStop(0.35, '#736d5e');
-            stoneGrad.addColorStop(0.68, '#5f5b4f');
-            stoneGrad.addColorStop(1.0, '#6e6859');
-
+            // Pass 2: keep the NASA terrain and add only a translucent brand
+            // grade, country borders, and the elevation/specular maps.
             countries.features.forEach((f) => {
               const idStr = String(f.id || '').padStart(3, '0');
               if (!traceFeat(ctx, f)) return;
 
-              // Base travertine fill
               if (idStr === '792') {
-                // Türkiye highlighted in refined warm champagne-gold with crisp ivory border
                 ctx.save();
-                ctx.shadowColor = 'rgba(218, 182, 108, 0.72)';
-                ctx.shadowBlur = 14;
-                ctx.fillStyle = '#c5a56a';
-                ctx.fill();
+                ctx.clip();
+                ctx.fillStyle = 'rgba(218, 182, 108, .24)';
+                ctx.fillRect(0, 0, W, H);
                 ctx.restore();
-              } else {
-                ctx.fillStyle = stoneGrad;
-                ctx.fill();
               }
 
-              // Overlay subtle topographic mountain-ridge shading onto landmass
               ctx.save();
               ctx.clip();
-              ctx.globalAlpha = idStr === '792' ? 0.22 : 0.46;
+              ctx.globalAlpha = 0.12;
               ctx.globalCompositeOperation = 'multiply';
               ctx.fillStyle = noisePat;
               ctx.fillRect(0, 0, W, H);
               ctx.restore();
 
-              // Embossed golden-bronze country borders (exact tactile look of image_666699.png)
-              ctx.strokeStyle = idStr === '792' ? '#fff4d4' : 'rgba(214, 188, 134, 0.78)';
-              ctx.lineWidth = idStr === '792' ? 2.4 : 1.05;
+              ctx.strokeStyle = idStr === '792' ? '#fff4d4' : 'rgba(224, 202, 155, 0.68)';
+              ctx.lineWidth = idStr === '792' ? 1.8 : 0.85;
               ctx.stroke();
 
-              // Paint elevated 3D bump heightfield + mountain ridges into bumpCanvas
+              // A low relief bump map adds depth without the old embossed-stone look.
               if (traceFeat(bctx, f)) {
                 bctx.fillStyle = '#888888';
                 bctx.fill();
                 bctx.save();
                 bctx.clip();
-                bctx.globalAlpha = 0.78;
+                bctx.globalAlpha = 0.58;
                 bctx.globalCompositeOperation = 'screen';
                 bctx.fillStyle = bumpPat;
                 bctx.fillRect(0, 0, W, H);
                 bctx.restore();
                 bctx.strokeStyle = '#ffffff';
-                bctx.lineWidth = 1.4;
+                bctx.lineWidth = 1.1;
                 bctx.stroke();
               }
 
-              // Landmasses are matte stone (dark in specularMap so only ocean water gleams!)
               if (traceFeat(sctx, f)) {
                 sctx.fillStyle = '#181818';
                 sctx.fill();
@@ -565,9 +565,11 @@
               const isHub = activeKey === 'czechia';
               ctx.save();
               ctx.shadowColor = isHub ? 'rgba(214, 178, 104, 0.55)' : 'rgba(28, 139, 139, 0.55)';
-              ctx.shadowBlur = 12;
+              ctx.shadowBlur = 8;
+              ctx.globalAlpha = 0.32;
               ctx.fillStyle = isHub ? '#d4b26a' : '#2c8c8b';
               ctx.fill();
+              ctx.globalAlpha = 1;
               ctx.strokeStyle = '#f6eedc';
               ctx.lineWidth = 1.8;
               ctx.stroke();
@@ -730,25 +732,6 @@
 
           const upVec = new THREE.Vector3(0, 1, 0);
 
-          const label3DOffsets = {
-            turkey:       { e:  0.17, n:  0.14, r: 0.21 },
-            czechia:      { e:  0.14, n: -0.02, r: 0.14 },
-            poland:       { e:  0.14, n:  0.04, r: 0.14 },
-            italy:        { e: -0.14, n:  0.01, r: 0.14 },
-            spain:        { e:  0.14, n:  0.00, r: 0.14 },
-            morocco:      { e:  0.16, n: -0.02, r: 0.14 },
-            algeria:      { e:  0.15, n: -0.03, r: 0.14 },
-            libya:        { e:  0.14, n: -0.03, r: 0.14 },
-            egypt:        { e:  0.13, n: -0.04, r: 0.14 },
-            jordan:       { e:  0.14, n: -0.02, r: 0.14 },
-            saudi_arabia: { e:  0.18, n: -0.03, r: 0.14 },
-            kuwait:       { e:  0.14, n:  0.04, r: 0.14 },
-            bahrain:      { e:  0.17, n:  0.00, r: 0.14 },
-            qatar:        { e:  0.17, n: -0.04, r: 0.14 },
-            uae:          { e: -0.04, n: -0.09, r: 0.15 },
-            oman:         { e:  0.16, n: -0.07, r: 0.14 }
-          };
-
           NETWORK_DATA.agents.forEach((agent) => {
             const isFactory = agent.key === 'turkey';
             const isGoldHub = agent.marker === 'gold_hub';
@@ -814,9 +797,9 @@
               sizeAttenuation: true
             });
             const pinSprite = new THREE.Sprite(pinSpriteMat);
-            const pinH = isFactory ? 0.165 : 0.115;
+            const pinH = isFactory ? 0.19 : 0.14;
             pinSprite.scale.set(pinH * (128 / 160), pinH, 1);
-            pinSprite.position.y = isFactory ? 0.065 : 0.048;
+            pinSprite.position.y = isFactory ? 0.075 : 0.058;
             pinSprite.userData = { key: agent.key };
             pinBody.add(pinSprite);
             this.hitTargets.push(pinSprite);
@@ -824,37 +807,35 @@
             pinRoot.add(pinBody);
             this.markersGroup.add(pinRoot);
 
-            // 3) Crisp 3D WebGL country plaque inside globeGroup
+            // 3) Screen-space country plaque. Unlike a sprite fixed to the
+            // sphere, this can move around its pin when the camera gets close.
             const variant = isFactory ? 'factory' : isGoldHub ? 'hub' : isGreen ? 'green' : 'agent';
             const labelTitle = isFactory ? (agent.name || 'LUFLY Factory') : (agent.label || agent.country);
             const labelSub = isFactory ? agent.country : '';
-            const texIdle = this.create3DLabelTexture(labelTitle, labelSub, variant, false);
-            const texHot  = this.create3DLabelTexture(labelTitle, labelSub, variant, true);
-
-            const spriteMat = new THREE.SpriteMaterial({
-              map: texIdle.tex,
-              transparent: true,
-              depthTest: true,
-              depthWrite: false,
-              sizeAttenuation: true
+            const label = document.createElement('button');
+            label.type = 'button';
+            label.className = `globe-label globe-label--${variant}`;
+            label.dataset.globeLabel = agent.key;
+            label.setAttribute('aria-label', `${labelTitle}${labelSub ? `, ${labelSub}` : ''}`);
+            label.setAttribute('aria-pressed', String(agent.key === selectedKey));
+            const titleElement = document.createElement('span');
+            titleElement.className = 'globe-label-title';
+            titleElement.textContent = labelTitle;
+            label.appendChild(titleElement);
+            if (labelSub) {
+              const subtitleElement = document.createElement('span');
+              subtitleElement.className = 'globe-label-subtitle';
+              subtitleElement.textContent = labelSub;
+              label.appendChild(subtitleElement);
+            }
+            label.addEventListener('pointerdown', (event) => event.stopPropagation());
+            label.addEventListener('click', (event) => {
+              event.stopPropagation();
+              selectLocation(agent.key, true);
             });
-            const labelSprite = new THREE.Sprite(spriteMat);
-
-            const worldUp = new THREE.Vector3(0, 1, 0);
-            const east = new THREE.Vector3().crossVectors(worldUp, normal).normalize();
-            const north = new THREE.Vector3().crossVectors(normal, east).normalize();
-            const off = label3DOffsets[agent.key] || { e: 0.13, n: 0.02, r: 0.14 };
-            const spritePos = normal.clone()
-              .multiplyScalar(GLOBE_RADIUS + off.r)
-              .addScaledVector(east, off.e)
-              .addScaledVector(north, off.n);
-            labelSprite.position.copy(spritePos);
-
-            const baseH = isFactory ? 0.21 : 0.095;
-            labelSprite.scale.set(baseH * texIdle.aspect, baseH, 1);
-            labelSprite.userData = { key: agent.key };
-            this.markersGroup.add(labelSprite);
-            this.hitTargets.push(labelSprite);
+            globeLabelsEl.appendChild(label);
+            this.labelNodes[agent.key] = label;
+            this.labelSizes[agent.key] = { width: 0, height: 0 };
 
             this.markerEntries.push({
               agent,
@@ -862,11 +843,7 @@
               pinRoot,
               pinBody,
               pulseRing,
-              labelSprite,
-              texIdle: texIdle.tex,
-              texHot: texHot.tex,
-              baseLabelW: baseH * texIdle.aspect,
-              baseLabelH: baseH,
+              labelElement: label,
               surfacePos,
               normal,
               lift: 0
@@ -966,7 +943,7 @@
         }
 
         showFactoryView() {
-          const t = latLonToTargetRotation(35.2, 23.8);
+          const t = latLonToTargetRotation(32.5, 24.0);
           this.targetRotY = t.rotY;
           this.targetRotX = t.rotX;
           this.targetViewZoom = 1;
@@ -982,13 +959,14 @@
         }
 
         zoomBy(delta) {
-          this.targetViewZoom = Math.max(0.62, Math.min(1.4, this.targetViewZoom + delta / 4.62));
+          this.targetViewZoom = Math.max(0.62, Math.min(1.4, this.targetViewZoom + delta / (this.fitCamZ || 5.2)));
         }
 
         highlightSelection(key) {
           this.selectedKey = key;
           Object.entries(this.labelNodes).forEach(([k, el]) => {
             el.classList.toggle('is-selected', k === key);
+            el.setAttribute('aria-pressed', String(k === key));
           });
           this.redrawCountryHighlight();
           this.routeEntries.forEach(({ rt, coreMat, glowMat, arrowMat }) => {
@@ -1055,6 +1033,132 @@
           }, { passive: false });
         }
 
+        updateLabels() {
+          if (!this.camera || !this.markerEntries.length) return;
+          const width = globeViewport.clientWidth;
+          const height = globeViewport.clientHeight;
+          if (!width || !height) return;
+
+          const margin = this.compact ? 6 : 12;
+          const gap = this.compact ? 7 : 11;
+          const pinRadius = this.compact ? 12 : 13;
+          const padding = 4;
+          const priority = [
+            'turkey', 'czechia', 'egypt', 'uae', 'jordan', 'saudi_arabia',
+            'kuwait', 'qatar', 'bahrain', 'oman', 'poland', 'italy', 'spain',
+            'morocco', 'algeria', 'libya'
+          ];
+          const overlapArea = (a, b) => {
+            const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+            const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+            return w > 0 && h > 0 ? w * h : 0;
+          };
+          const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+          const entries = this.markerEntries.map((marker, index) => {
+            const label = marker.labelElement;
+            const key = marker.agent.key;
+            let size = this.labelSizes[key];
+            if (!size || !size.width || !size.height) {
+              size = { width: label.offsetWidth, height: label.offsetHeight };
+              this.labelSizes[key] = size;
+            }
+            const onScreen = marker.facing > 0.10 && marker.screenZ > -1 && marker.screenZ < 1
+              && marker.screenX > -width * 0.15 && marker.screenX < width * 1.15
+              && marker.screenY > -height * 0.15 && marker.screenY < height * 1.15;
+            return {
+              marker, label, key, index, size, onScreen,
+              x: marker.screenX, y: marker.screenY,
+              rank: key === selectedKey ? -3 : key === this.hoveredKey ? -2 : (priority.indexOf(key) < 0 ? priority.length : priority.indexOf(key)),
+            };
+          });
+
+          const pinBoxes = entries.filter((entry) => entry.onScreen).map((entry) => ({
+            x: entry.x - pinRadius - 3,
+            y: entry.y - pinRadius - 6,
+            w: (pinRadius + 3) * 2,
+            h: (pinRadius + 6) * 2,
+          }));
+          const placed = [];
+          const hidden = (entry) => {
+            entry.label.style.visibility = 'hidden';
+            entry.label.style.opacity = '0';
+            entry.label.tabIndex = -1;
+            entry.label.dataset.visible = 'false';
+          };
+
+          entries.sort((a, b) => a.rank - b.rank || a.index - b.index);
+
+          entries.forEach((entry) => {
+            if (!entry.onScreen || entry.size.width < 1 || entry.size.height < 1) {
+              hidden(entry);
+              return;
+            }
+            const { label, size, x, y, key } = entry;
+            const candidates = [];
+            const directions = [
+              [1, 0], [-1, 0], [0, -1], [0, 1],
+              [1, -1], [-1, -1], [1, 1], [-1, 1],
+            ];
+            const reaches = this.compact ? [0, 18, 38, 62, 90, 124] : [0, 18, 38, 62, 90];
+            reaches.forEach((reach, ring) => {
+              directions.forEach(([dx, dy], directionIndex) => {
+                if (ring > 2 && dx !== 0 && dy !== 0) return;
+                const horizontal = dx * (size.width / 2 + pinRadius + gap + reach);
+                const vertical = dy * (size.height / 2 + pinRadius + gap + reach);
+                let left = x + horizontal - size.width / 2;
+                let top = y + vertical - size.height / 2;
+                left = clamp(left, margin, Math.max(margin, width - margin - size.width));
+                top = clamp(top, margin, Math.max(margin, height - margin - size.height));
+                const rect = { x: left, y: top, w: size.width, h: size.height };
+                const padded = {
+                  x: left - padding, y: top - padding,
+                  w: size.width + padding * 2, h: size.height + padding * 2,
+                };
+                let score = Math.hypot(left + size.width / 2 - x, top + size.height / 2 - y) * 0.08;
+                score += directionIndex * 0.15 + ring * 0.4;
+                let collision = false;
+                pinBoxes.forEach((box) => {
+                  const area = overlapArea(padded, box);
+                  if (area > 0) {
+                    collision = true;
+                    score += 100000 + area * 20;
+                  }
+                });
+                placed.forEach((other) => {
+                  const area = overlapArea(padded, other);
+                  if (area > 0) {
+                    collision = true;
+                    score += 100000 + area * 25;
+                  }
+                });
+                candidates.push({ rect, score, collision });
+              });
+            });
+            candidates.sort((a, b) => a.score - b.score);
+            const best = candidates[0];
+            // Never show a label on top of a pin or another label. At close zoom
+            // a low-priority label may disappear, while the selected one gets first
+            // choice of the available space.
+            if (!best || best.collision) {
+              hidden(entry);
+              return;
+            }
+            const rect = best.rect;
+            label.style.left = `${rect.x + rect.w / 2}px`;
+            label.style.top = `${rect.y + rect.h / 2}px`;
+            label.style.visibility = 'visible';
+            label.style.opacity = '1';
+            label.tabIndex = 0;
+            label.dataset.visible = 'true';
+            label.classList.toggle('is-selected', key === selectedKey);
+            label.classList.toggle('is-hovered', key === this.hoveredKey);
+            placed.push({
+              x: rect.x - padding, y: rect.y - padding,
+              w: rect.w + padding * 2, h: rect.h + padding * 2,
+            });
+          });
+        }
+
         resize() {
           if (!this.renderer || !this.camera) return;
           const rect = globeViewport.getBoundingClientRect();
@@ -1064,10 +1168,13 @@
           this.camera.aspect = w / h;
           this.compact = this.camera.aspect < 0.95;
           this.camera.updateProjectionMatrix();
+          this.labelSizes = {};
 
           const verticalFov = window.THREE.MathUtils.degToRad(this.camera.fov * 0.5);
           const widthFactor = Math.min(1, this.camera.aspect);
-          const fitRadius = GLOBE_RADIUS * 1.14;
+          // Fill the wide desktop stage like the reference composition. Keep the
+          // extra breathing room on narrow screens so labels remain usable.
+          const fitRadius = GLOBE_RADIUS * (this.compact ? 1.22 : 1.05);
           this.fitCamZ = fitRadius / (Math.tan(verticalFov) * widthFactor);
           const targetZ = this.fitCamZ * this.targetViewZoom;
           if (!this.hasSized) {
@@ -1109,12 +1216,11 @@
           this.camera.position.z = this.camZ;
           this.globeGroup.updateMatrixWorld(true);
 
-          // Animate 3D pins + TRUE 3D country labels (depth-occluded, perspective-scaled in WebGL!)
+          // Animate the 3D pins and project their anchors for the DOM label layout.
           const worldNorm = new window.THREE.Vector3();
           const worldPos = new window.THREE.Vector3();
           const camDir = new window.THREE.Vector3();
-          const labelWorldPos = new window.THREE.Vector3();
-          const labelNdc = new window.THREE.Vector3();
+          const projected = new window.THREE.Vector3();
 
           this.markerEntries.forEach((m, i) => {
             const isHot = m.agent.key === this.hoveredKey || m.agent.key === this.selectedKey;
@@ -1131,26 +1237,17 @@
               m.pulseRing.material.opacity = (1 - p) * (m.agent.key === 'turkey' ? 0.78 : 0.5);
             }
 
-            if (m.labelSprite) {
-              worldPos.copy(m.surfacePos).applyMatrix4(this.globeGroup.matrixWorld);
-              worldNorm.copy(m.normal).transformDirection(this.globeGroup.matrixWorld);
-              camDir.copy(this.camera.position).sub(worldPos).normalize();
-              const facing = worldNorm.dot(camDir);
-              const targetMap = isHot ? m.texHot : m.texIdle;
-              if (m.labelSprite.material.map !== targetMap) {
-                m.labelSprite.material.map = targetMap;
-                m.labelSprite.material.needsUpdate = true;
-              }
-              const lblScale = (this.compact ? 1.55 : 1) * (1 + m.lift * 0.14);
-              m.labelSprite.scale.set(m.baseLabelW * lblScale, m.baseLabelH * lblScale, 1);
-              m.labelSprite.material.opacity = Math.max(0, Math.min(1, (facing - 0.12) * 3.8));
-              m.labelSprite.getWorldPosition(labelWorldPos);
-              labelNdc.copy(labelWorldPos).project(this.camera);
-              const compactLabel = !this.compact || m.agent.key === 'turkey' || m.agent.key === 'czechia' || m.agent.key === this.selectedKey || m.agent.key === this.hoveredKey;
-              const insideViewport = !this.compact || (Math.abs(labelNdc.x) < 0.72 && Math.abs(labelNdc.y) < 0.78 && labelNdc.z < 1);
-              m.labelSprite.visible = facing > 0.10 && compactLabel && insideViewport;
-            }
+            m.head.getWorldPosition(worldPos);
+            worldNorm.copy(m.normal).transformDirection(this.globeGroup.matrixWorld);
+            camDir.copy(this.camera.position).sub(worldPos).normalize();
+            m.facing = worldNorm.dot(camDir);
+            projected.copy(worldPos).project(this.camera);
+            m.screenX = (projected.x * 0.5 + 0.5) * globeViewport.clientWidth;
+            m.screenY = (-projected.y * 0.5 + 0.5) * globeViewport.clientHeight;
+            m.screenZ = projected.z;
           });
+
+          this.updateLabels();
 
           this.routeEntries.forEach((r) => {
             const u = (t * r.speed + r.offset) % 1;
@@ -1231,10 +1328,46 @@
     });
   });
 
+  const detailsDialog = root.querySelector('[data-agent-details-dialog]');
+  const detailsDialogContent = root.querySelector('[data-agent-details-dialog-content]');
+  const closeDetailsDialog = () => {
+    if (!detailsDialog) return;
+    if (typeof detailsDialog.close === 'function') detailsDialog.close();
+    else detailsDialog.removeAttribute('open');
+  };
+  root.querySelectorAll('[data-agent-details-open]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const card = button.closest('[data-agent-card]');
+      if (!card || !detailsDialog || !detailsDialogContent) return;
+      const copy = card.cloneNode(true);
+      copy.removeAttribute('id');
+      copy.removeAttribute('data-agent-card');
+      copy.removeAttribute('hidden');
+      copy.classList.add('agents-map-card--dialog');
+      copy.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+      copy.querySelectorAll('[data-agent-details-open]').forEach((element) => element.remove());
+      detailsDialogContent.replaceChildren(copy);
+      if (typeof detailsDialog.showModal === 'function') {
+        if (!detailsDialog.open) detailsDialog.showModal();
+      } else {
+        detailsDialog.setAttribute('open', '');
+      }
+    });
+  });
+  root.querySelectorAll('[data-agent-details-close]').forEach((button) => {
+    button.addEventListener('click', closeDetailsDialog);
+  });
+  detailsDialog?.addEventListener('click', (event) => {
+    if (event.target === detailsDialog) closeDetailsDialog();
+  });
+
   mapVisible = !('IntersectionObserver' in window);
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       mapVisible = entries[0] ? entries[0].isIntersecting : true;
+      // The finder remains available through its button, but its one-time promo
+      // must not cover the representative card while this section is in view.
+      document.body.classList.toggle('agents-map-in-view', mapVisible);
       if (globe) globe.visible = mapVisible;
       if (mapVisible) initializeGlobe();
     }, { threshold: 0.05, rootMargin: '300px 0px' });
