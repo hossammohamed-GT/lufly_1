@@ -627,11 +627,13 @@
 
 .hp-lightbox-image {
     display: block;
-    width: 100%;
+    justify-self: center;
+    width: auto;
+    max-width: 100%;
     height: 100%;
     min-width: 0;
     min-height: 0;
-    object-fit: cover;
+    object-fit: contain;
     object-position: center;
     background: #f3f5f2;
 }
@@ -663,6 +665,12 @@
     line-height: 1.75;
 }
 
+.hp-lightbox-copy .hp-detail-link {
+    border-color: rgba(23, 32, 31, .28);
+    background: rgba(255, 255, 255, .62);
+    color: var(--hp-ink);
+}
+
 .hp-char {
     display: inline;
     opacity: 1;
@@ -676,6 +684,50 @@
     }
     to {
         opacity: 1;
+    }
+}
+
+.hp-detail-particles {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.hp-detail-particle {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #6f9f82;
+    opacity: 0;
+    pointer-events: none;
+    animation-name: hp-detail-particle-flight;
+    animation-duration: var(--hp-particle-duration, 900ms);
+    animation-timing-function: cubic-bezier(.2, .75, .25, 1);
+    animation-delay: var(--hp-particle-delay, 0ms);
+    animation-fill-mode: both;
+    will-change: transform, opacity;
+}
+
+@keyframes hp-detail-particle-flight {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(.5);
+    }
+    12% {
+        opacity: 1;
+    }
+    45% {
+        transform: translate(var(--hp-particle-mid-x), var(--hp-particle-mid-y)) scale(1);
+    }
+    80% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--hp-particle-dx), var(--hp-particle-dy)) scale(.15);
     }
 }
 
@@ -729,9 +781,11 @@ body.hp-modal-open {
     }
 
     .hp-lightbox-image {
+        width: auto;
+        max-width: 100%;
         height: min(68vh, 560px);
         min-height: 240px;
-        object-fit: cover;
+        object-fit: contain;
     }
 
     .hp-lightbox-copy {
@@ -813,7 +867,8 @@ body.hp-modal-open {
         animation: none !important;
     }
 
-    .hp-index-item::after {
+    .hp-index-item::after,
+    .hp-detail-particles {
         display: none;
     }
 }

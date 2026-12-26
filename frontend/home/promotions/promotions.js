@@ -49,6 +49,7 @@
     let audioCursor = 0;
     let hoveredCardIndex = null;
     let renderedDetailIndex = null;
+    let detailParticles = null;
 
     function clearAnimationFrame() {
         if (rafId !== null) {
@@ -116,6 +117,13 @@
         });
     }
 
+    function resetHoverTilt() {
+        deck.style.setProperty('--hp-hover-x', '0px');
+        deck.style.setProperty('--hp-hover-y', '0px');
+        deck.style.setProperty('--hp-hover-ry', '0deg');
+        deck.style.setProperty('--hp-hover-rz', '0deg');
+    }
+
     function textGraphemes(text) {
         if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
             try {
@@ -151,6 +159,53 @@
         element.appendChild(fragment);
     }
 
+    function clearDetailParticles() {
+        if (!detailParticles) return;
+        const current = detailParticles;
+        detailParticles = null;
+        if (current.timer !== null) window.clearTimeout(current.timer);
+        if (current.overlay.parentNode) current.overlay.parentNode.removeChild(current.overlay);
+    }
+
+    function transitionDetail(card) {
+        clearDetailParticles();
+        if (reducedMotion || !detailTitle || !document.body) return;
+        const sourceRect = card.getBoundingClientRect();
+        const targetRect = detailTitle.getBoundingClientRect();
+        if (sourceRect.width <= 0 || sourceRect.height <= 0 || targetRect.width <= 0 || targetRect.height <= 0) return;
+        const overlay = document.createElement('div');
+        overlay.className = 'hp-detail-particles';
+        overlay.setAttribute('aria-hidden', 'true');
+        const state = { overlay: overlay, timer: null };
+        detailParticles = state;
+        document.body.appendChild(overlay);
+        for (let index = 0; index < 24; index += 1) {
+            const particle = document.createElement('span');
+            particle.className = 'hp-detail-particle';
+            const startX = sourceRect.left + Math.random() * sourceRect.width;
+            const startY = sourceRect.top + Math.random() * sourceRect.height;
+            const endX = targetRect.left + Math.random() * targetRect.width;
+            const endY = targetRect.top + targetRect.height / 2 + (Math.random() - .5) * Math.min(20, targetRect.height * .25);
+            const dx = endX - startX;
+            const dy = endY - startY;
+            const scatterX = (Math.random() - .5) * Math.min(180, sourceRect.width * .55);
+            const scatterY = (Math.random() - .5) * Math.min(150, sourceRect.height * .45);
+            particle.style.left = startX + 'px';
+            particle.style.top = startY + 'px';
+            particle.style.setProperty('--hp-particle-dx', dx + 'px');
+            particle.style.setProperty('--hp-particle-dy', dy + 'px');
+            particle.style.setProperty('--hp-particle-mid-x', (dx * .35 + scatterX) + 'px');
+            particle.style.setProperty('--hp-particle-mid-y', (dy * .35 + scatterY) + 'px');
+            particle.style.setProperty('--hp-particle-duration', (680 + Math.random() * 280) + 'ms');
+            particle.style.setProperty('--hp-particle-delay', (index * 14) + 'ms');
+            overlay.appendChild(particle);
+        }
+        state.timer = window.setTimeout(function () {
+            if (detailParticles === state) detailParticles = null;
+            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, 1700);
+    }
+
     function updateDetail() {
         const index = activeIndex();
         const card = cards[index];
@@ -183,10 +238,11 @@
             if (fill) fill.style.width = current ? progressWidth() : '0%';
         });
         renderedDetailIndex = index;
+        if (changed) transitionDetail(card);
     }
 
     function slotTransform(slot) {
-        return 'translate3d(' + slot.x.toFixed(2) + 'px, ' + slot.y.toFixed(2) + 'px, ' + slot.z + 'px) rotateY(' + slot.ry.toFixed(2) + 'deg) rotateZ(' + slot.rz.toFixed(2) + 'deg) scale(' + slot.s + ')';
+        return 'translate3d(' + slot.x.toFixed(2) + 'px, ' + slot.y.toFixed(2) + 'px, ' + slot.z + 'px) translate3d(var(--hp-hover-x, 0px), var(--hp-hover-y, 0px), 0) rotateY(' + slot.ry.toFixed(2) + 'deg) rotateY(var(--hp-hover-ry, 0deg)) rotateZ(' + slot.rz.toFixed(2) + 'deg) rotateZ(var(--hp-hover-rz, 0deg)) scale(' + slot.s + ')';
     }
 
     function applySlot(card, slotIndex, instant) {
@@ -402,6 +458,8 @@
         document.body.classList.add('hp-modal-open');
         const close = lightbox.querySelector('[data-hp-lightbox-close]');
         if (close) close.focus();
+        clearDetailParticles();
+        resetHoverTilt();
         dwellElapsed = 0;
     }
 
@@ -531,19 +589,33 @@
     if (previous) previous.addEventListener('click', function () { move(-1); });
     if (next) next.addEventListener('click', function () { move(1); });
 
-    root.addEventListener('pointermove', function (event) {
-        if (event.pointerType && event.pointerType !== 'mouse') return;
-        const targetCard = event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-hp-card]') : null;
-        const targetIndex = targetCard ? Number(targetCard.getAttribute('data-index')) : null;
-        setCardHover(Boolean(targetCard), targetIndex);
-    });
     root.addEventListener('pointerleave', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
         setCardHover(false);
+        resetHoverTilt();
+    });
+    arena.addEventListener('pointermove', function (event) {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        if (!isSectionInView() || dragging || animating) return;
+        if (event.target && typeof event.target.closest === 'function' && event.target.closest('[data-hp-expand]')) return;
+        const targetCard = event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-hp-card]') : null;
+        if (!targetCard && !hovering) {
+            resetHoverTilt();
+            return;
+        }
+        const rect = arena.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - .5) * 2));
+        const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - .5) * 2));
+        deck.style.setProperty('--hp-hover-x', (x * 8).toFixed(2) + 'px');
+        deck.style.setProperty('--hp-hover-y', (y * 6).toFixed(2) + 'px');
+        deck.style.setProperty('--hp-hover-ry', (x * 4).toFixed(2) + 'deg');
+        deck.style.setProperty('--hp-hover-rz', (x * 1.2).toFixed(2) + 'deg');
     });
     arena.addEventListener('pointerleave', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
         setCardHover(false);
+        resetHoverTilt();
     });
     // Focus resets the dwell timer outside card hover without stalling autoplay.
     root.addEventListener('focusin', function () {
@@ -575,11 +647,13 @@
     });
     function resetDeckInteraction() {
         cancelCardAnimation();
+        clearDetailParticles();
         dragFinish = null;
         dragging = null;
         cards.forEach(function (card) { card.classList.remove('is-dragging'); });
         hovering = false;
         setCardWave(null);
+        resetHoverTilt();
         layoutDeck(true);
     }
 
