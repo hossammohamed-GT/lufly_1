@@ -43,7 +43,7 @@ $closeLabel = trans('common.close');
             <span class="hotline-banner-sweep" aria-hidden="true"></span>
             <span class="hotline-banner-layout">
                 <span class="hotline-banner-media">
-                    <img src="<?= e(asset('frontend/home/promotions/backdrop-dark.jpg')) ?>" alt="" width="1280" height="720" loading="eager" decoding="async">
+                    <img src="<?= e(asset('frontend/components/hotline/hotline-call.jpg')) ?>" alt="" width="1280" height="720" loading="eager" decoding="async">
                     <span class="hotline-banner-media-overlay" aria-hidden="true"></span>
                     <span class="hotline-banner-logo">
                         <img src="<?= e(asset('images/logo.png')) ?>" alt="LUFLY" width="510" height="325" loading="eager" decoding="async">
