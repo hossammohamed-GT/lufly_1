@@ -34,7 +34,6 @@
     let sectionActive = false;
     let pageActive = true;
     let hovering = false;
-    let focusWithin = false;
     let dragging = null;
     let dragFinish = null;
     let animating = false;
@@ -264,7 +263,7 @@
     }
 
     function canAutoPlay() {
-        return isSectionInView() && autoplayEnabled && !hovering && !focusWithin && !dragging && !animating && order.length > 1;
+        return isSectionInView() && autoplayEnabled && !hovering && !dragging && !animating && order.length > 1;
     }
 
     function tick(now) {
@@ -477,10 +476,10 @@
         hoverY = 0;
         lastTick = performance.now();
     });
-    root.addEventListener('focusin', function () { focusWithin = true; dwellElapsed = 0; });
+    // Focus restarts the dwell timer without leaving autoplay stalled.
+    root.addEventListener('focusin', function () { dwellElapsed = 0; });
     root.addEventListener('focusout', function (event) {
         if (event.relatedTarget && root.contains(event.relatedTarget)) return;
-        focusWithin = false;
         lastTick = performance.now();
     });
     root.addEventListener('keydown', function (event) {
@@ -509,7 +508,6 @@
         dragging = null;
         cards.forEach(function (card) { card.classList.remove('is-dragging'); });
         hovering = false;
-        focusWithin = false;
         hoverX = 0;
         hoverY = 0;
         currentHoverX = 0;
