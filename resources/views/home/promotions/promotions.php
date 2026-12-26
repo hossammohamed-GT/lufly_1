@@ -117,7 +117,7 @@ $audio = asset('frontend/home/promotions/flip.wav');
         <button class="hp-lightbox-close" type="button" data-hp-lightbox-close aria-label="<?= e(trans('home_promotions.lightbox_close')) ?>">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
         </button>
-        <img class="hp-lightbox-image" data-hp-lightbox-image src="<?= e((string) ($first['image'] ?? '')) ?>" alt="<?= e($firstAlt) ?>">
+        <img class="hp-lightbox-image" data-hp-lightbox-image src="<?= e((string) ($first['image'] ?? '')) ?>" alt="<?= e($firstAlt) ?>" width="<?= max(1, (int) ($first['image_width'] ?? 832)) ?>" height="<?= max(1, (int) ($first['image_height'] ?? 1248)) ?>" loading="eager" decoding="async">
         <div class="hp-lightbox-copy">
             <p class="hp-detail-eyebrow" data-hp-lightbox-eyebrow><?= e($firstEyebrow) ?></p>
             <h3 id="hp-lightbox-title" data-hp-lightbox-title><?= e($firstTitle) ?></h3>

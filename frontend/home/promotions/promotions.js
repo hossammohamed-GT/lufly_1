@@ -11,7 +11,6 @@
     const indexItems = Array.prototype.slice.call(root.querySelectorAll('[data-hp-index]'));
     const previous = root.querySelector('[data-hp-prev]');
     const next = root.querySelector('[data-hp-next]');
-    const detail = root.querySelector('.hp-detail');
     const detailNumber = root.querySelector('[data-hp-detail-number]');
     const detailEyebrow = root.querySelector('[data-hp-detail-eyebrow]');
     const detailTitle = root.querySelector('[data-hp-detail-title]');
@@ -48,13 +47,8 @@
     let lastFocus = null;
     let audioPool = [];
     let audioCursor = 0;
-    let hoverX = 0;
-    let hoverY = 0;
-    let currentHoverX = 0;
-    let currentHoverY = 0;
     let hoveredCardIndex = null;
     let renderedDetailIndex = null;
-    let detailTransition = null;
 
     function clearAnimationFrame() {
         if (rafId !== null) {
@@ -122,91 +116,55 @@
         });
     }
 
-    function transitionDetail(card) {
-        if (reducedMotion || !detail || !detailTitle) return;
-        if (detailTransition) detailTransition.cancel();
-        const sourceRect = card.getBoundingClientRect();
-        const targetRect = detailTitle.getBoundingClientRect();
-        if (sourceRect.width <= 0 || sourceRect.height <= 0 || targetRect.width <= 0 || targetRect.height <= 0) return;
-        if (!document.body) return;
-
-        const overlay = document.createElement('div');
-        overlay.className = 'hp-detail-particles';
-        overlay.setAttribute('aria-hidden', 'true');
-        const animations = [];
-        let finished = false;
-        let timer = null;
-        const finish = function () {
-            if (finished) return;
-            finished = true;
-            if (timer !== null) window.clearTimeout(timer);
-            animations.forEach(function (animation) {
-                if (animation && typeof animation.cancel === 'function') {
-                    try { animation.cancel(); } catch (error) {}
-                }
-            });
-            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-            detail.classList.remove('is-transitioning');
-            if (detailTransition && detailTransition.overlay === overlay) detailTransition = null;
-        };
-
-        detail.classList.add('is-transitioning');
-        document.body.appendChild(overlay);
-        detailTransition = { overlay: overlay, cancel: finish };
-        const targetX = targetRect.left + targetRect.width / 2;
-        const targetY = targetRect.top + Math.min(targetRect.height / 2, 28);
-        for (let index = 0; index < 20; index += 1) {
-            const particle = document.createElement('span');
-            particle.className = 'hp-detail-particle';
-            const startX = sourceRect.left + Math.random() * sourceRect.width;
-            const startY = sourceRect.top + Math.random() * sourceRect.height;
-            particle.style.left = startX + 'px';
-            particle.style.top = startY + 'px';
-            overlay.appendChild(particle);
-            if (typeof particle.animate !== 'function') {
-                finish();
-                return;
-            }
-            const dx = targetX - startX;
-            const dy = targetY - startY;
-            const scatterX = (Math.random() - .5) * Math.min(180, sourceRect.width * .55);
-            const scatterY = (Math.random() - .5) * Math.min(150, sourceRect.height * .45);
+    function textGraphemes(text) {
+        if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
             try {
-                const animation = particle.animate([
-                    { transform: 'translate(0, 0) scale(1)', opacity: 0 },
-                    { transform: 'translate(' + (dx * .2 + scatterX) + 'px, ' + (dy * .2 + scatterY) + 'px) scale(1)', opacity: 1, offset: .3 },
-                    { transform: 'translate(' + (dx * .68 - scatterX * .25) + 'px, ' + (dy * .68 - scatterY * .25) + 'px) scale(.65)', opacity: 1, offset: .68 },
-                    { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(.12)', opacity: 0 }
-                ], {
-                    duration: 680 + Math.random() * 260,
-                    easing: 'cubic-bezier(.22, .8, .3, 1)',
-                    fill: 'forwards'
-                });
-                if (!animation || typeof animation.cancel !== 'function') {
-                    finish();
-                    return;
-                }
-                animations.push(animation);
-                animation.onfinish = function () { particle.remove(); };
-                animation.oncancel = function () { particle.remove(); };
-            } catch (error) {
-                finish();
+                const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+                return Array.from(segmenter.segment(text), function (part) { return part.segment; });
+            } catch (error) {}
+        }
+        return Array.from(text);
+    }
+
+    function setAnimatedText(element, value, animate) {
+        if (!element) return;
+        const text = value === null || typeof value === 'undefined' ? '' : String(value);
+        element.textContent = '';
+        if (!animate || reducedMotion || text === '') {
+            element.textContent = text;
+            return;
+        }
+        const characters = textGraphemes(text);
+        const step = Math.min(26, 1000 / Math.max(1, characters.length - 1));
+        const fragment = document.createDocumentFragment();
+        characters.forEach(function (character, index) {
+            if (/^\s+$/.test(character)) {
+                fragment.appendChild(document.createTextNode(character));
                 return;
             }
-        }
-        timer = window.setTimeout(finish, 1200);
+            const span = document.createElement('span');
+            span.className = 'hp-char';
+            span.style.animationDelay = (index * step).toFixed(1) + 'ms';
+            span.textContent = character;
+            fragment.appendChild(span);
+        });
+        element.appendChild(fragment);
     }
 
     function updateDetail() {
         const index = activeIndex();
         const card = cards[index];
         if (!card) return;
-        const changed = renderedDetailIndex !== null && renderedDetailIndex !== index;
+        const previousIndex = renderedDetailIndex;
+        const changed = previousIndex !== null && previousIndex !== index;
+        const shouldUpdateText = previousIndex === null || changed;
         const number = String(index + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
         if (detailNumber) detailNumber.textContent = number;
-        if (detailEyebrow) detailEyebrow.textContent = card.getAttribute('data-eyebrow') || '';
-        if (detailTitle) detailTitle.textContent = card.getAttribute('data-title') || '';
-        if (detailDescription) detailDescription.textContent = card.getAttribute('data-description') || '';
+        if (shouldUpdateText) {
+            setAnimatedText(detailEyebrow, card.getAttribute('data-eyebrow') || '', changed);
+            setAnimatedText(detailTitle, card.getAttribute('data-title') || '', changed);
+            setAnimatedText(detailDescription, card.getAttribute('data-description') || '', changed);
+        }
         const url = card.getAttribute('data-url') || '';
         const cta = card.getAttribute('data-cta') || '';
         updateLink(detailLink, url, cta);
@@ -225,25 +183,18 @@
             if (fill) fill.style.width = current ? progressWidth() : '0%';
         });
         renderedDetailIndex = index;
-        if (changed) transitionDetail(card);
     }
 
-    function slotTransform(slot, depth) {
-        const x = slot.x + currentHoverX * 16 * depth;
-        const y = slot.y + currentHoverY * 11 * depth;
-        const rz = slot.rz + currentHoverX * 2.4 * depth;
-        const ry = slot.ry + currentHoverX * 14 * depth;
-        const rx = -currentHoverY * 11 * depth;
-        return 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, ' + slot.z + 'px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(' + slot.s + ')';
+    function slotTransform(slot) {
+        return 'translate3d(' + slot.x.toFixed(2) + 'px, ' + slot.y.toFixed(2) + 'px, ' + slot.z + 'px) rotateY(' + slot.ry.toFixed(2) + 'deg) rotateZ(' + slot.rz.toFixed(2) + 'deg) scale(' + slot.s + ')';
     }
 
     function applySlot(card, slotIndex, instant) {
         const slot = slots[Math.min(slotIndex, slots.length - 1)];
-        const depth = Math.max(0.24, 1 - slotIndex * 0.14);
         card.dataset.slot = String(slotIndex);
         card.style.zIndex = String(20 - Math.min(slotIndex, 19));
         if (instant || reducedMotion) card.classList.add('no-transition');
-        card.style.transform = slotTransform(slot, depth);
+        card.style.transform = slotTransform(slot);
         card.style.filter = 'drop-shadow(0 26px 42px rgba(23, 32, 31, ' + (0.18 + slotIndex * 0.025) + ')) brightness(' + slot.brightness + ')';
         card.style.opacity = String(slotIndex < slots.length ? slot.opacity : 0);
         const visible = slotIndex < slots.length;
@@ -389,8 +340,6 @@
         if (hovering === value) return;
         hovering = value;
         if (!value) {
-            hoverX = 0;
-            hoverY = 0;
             lastTick = performance.now();
         }
     }
@@ -402,23 +351,6 @@
     function tick(now) {
         const delta = Math.min(100, now - lastTick);
         lastTick = now;
-        const targetX = hovering ? hoverX : 0;
-        const targetY = hovering ? hoverY : 0;
-        currentHoverX += (targetX - currentHoverX) * Math.min(1, delta / 120);
-        currentHoverY += (targetY - currentHoverY) * Math.min(1, delta / 120);
-        if (!animating && !dragging && (Math.abs(targetX - currentHoverX) > 0.002 || Math.abs(targetY - currentHoverY) > 0.002)) {
-            order.forEach(function (cardIndex, slotIndex) {
-                const card = cards[cardIndex];
-                if (!card) return;
-                card.style.transition = 'none';
-                card.style.transform = slotTransform(slots[Math.min(slotIndex, slots.length - 1)], Math.max(0.24, 1 - slotIndex * 0.14));
-            });
-        } else if (!animating && !dragging) {
-            order.forEach(function (cardIndex) {
-                const card = cards[cardIndex];
-                if (card && card.style.transition === 'none') card.style.transition = '';
-            });
-        }
         if (canAutoPlay()) {
             dwellElapsed += delta;
             const fill = dots[activeIndex()] && dots[activeIndex()].querySelector('span');
@@ -450,6 +382,11 @@
         if (lightboxImage && image) {
             lightboxImage.src = image.currentSrc || image.src;
             lightboxImage.alt = image.alt;
+            lightboxImage.loading = 'eager';
+            const width = image.getAttribute('width');
+            const height = image.getAttribute('height');
+            if (width) lightboxImage.setAttribute('width', width);
+            if (height) lightboxImage.setAttribute('height', height);
         }
         const setText = function (selector, value) {
             const element = lightbox.querySelector(selector);
@@ -492,6 +429,7 @@
             setCardHover(false, index);
         });
         let pointerId = null;
+        let dragStarted = false;
         let startX = 0;
         let startY = 0;
         let dx = 0;
@@ -502,6 +440,7 @@
             if (event.target.closest('[data-hp-expand]') || animating || dragging || !isSectionInView()) return;
             if (event.button !== undefined && event.button !== 0) return;
             pointerId = event.pointerId;
+            dragStarted = false;
             startX = event.clientX;
             startY = event.clientY;
             dx = 0;
@@ -510,15 +449,19 @@
             originSlot = Number(card.dataset.slot) || 0;
             dragging = card;
             dragFinish = finishDrag;
-            dwellElapsed = 0;
-            card.classList.add('is-dragging');
-            card.style.zIndex = '40';
-            try { card.setPointerCapture(pointerId); } catch (error) {}
         });
         card.addEventListener('pointermove', function (event) {
             if (dragging !== card || event.pointerId !== pointerId) return;
             dx = event.clientX - startX;
             dy = event.clientY - startY;
+            if (!dragStarted) {
+                if (Math.hypot(dx, dy) < 6) return;
+                dragStarted = true;
+                dwellElapsed = 0;
+                card.classList.add('is-dragging');
+                card.style.zIndex = '40';
+                try { card.setPointerCapture(pointerId); } catch (error) {}
+            }
             const base = slots[Math.min(originSlot, slots.length - 1)];
             const rz = base.rz + Math.max(-12, Math.min(12, dx * 0.04));
             const ry = base.ry + Math.max(-16, Math.min(16, -dx * 0.045));
@@ -527,11 +470,20 @@
         });
         function finishDrag(event) {
             if (dragging !== card || event.pointerId !== pointerId) return;
+            const wasStarted = dragStarted;
+            const activePointerId = pointerId;
             dragFinish = null;
-            try { card.releasePointerCapture(pointerId); } catch (error) {}
-            card.classList.remove('is-dragging');
             dragging = null;
+            dragStarted = false;
             pointerId = null;
+            if (!wasStarted) {
+                const cancelled = event.type === 'pointercancel' || !isSectionInView();
+                if (!cancelled && originSlot !== 0) bringToFront(index);
+                else lastTick = performance.now();
+                return;
+            }
+            try { card.releasePointerCapture(activePointerId); } catch (error) {}
+            card.classList.remove('is-dragging');
             const cancelled = event.type === 'pointercancel' || !isSectionInView();
             if (cancelled) {
                 layoutDeck(true);
@@ -589,17 +541,9 @@
         if (event.pointerType && event.pointerType !== 'mouse') return;
         setCardHover(false);
     });
-    arena.addEventListener('pointermove', function (event) {
-        if (!isSectionInView()) return;
-        const rect = arena.getBoundingClientRect();
-        hoverX = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
-        hoverY = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
-    });
     arena.addEventListener('pointerleave', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
         setCardHover(false);
-        hoverX = 0;
-        hoverY = 0;
     });
     // Focus resets the dwell timer outside card hover without stalling autoplay.
     root.addEventListener('focusin', function () {
@@ -631,16 +575,11 @@
     });
     function resetDeckInteraction() {
         cancelCardAnimation();
-        if (detailTransition) detailTransition.cancel();
         dragFinish = null;
         dragging = null;
         cards.forEach(function (card) { card.classList.remove('is-dragging'); });
         hovering = false;
         setCardWave(null);
-        hoverX = 0;
-        hoverY = 0;
-        currentHoverX = 0;
-        currentHoverY = 0;
         layoutDeck(true);
     }
 
