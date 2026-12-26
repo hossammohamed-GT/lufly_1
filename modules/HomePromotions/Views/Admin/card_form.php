@@ -9,7 +9,7 @@ $isActive = old('is_active', (string) ($card['is_active'] ?? 1));
 $sortOrder = old('sort_order', (string) ($card['sort_order'] ?? 0));
 $action = $card === null ? route('admin.home-promotions.cards.store') : route('admin.home-promotions.cards.update', ['id' => $card['id']]);
 ?>
-<form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="stack admin-form" data-promotion-target-form>
+<form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="stack admin-form hp-admin-form" data-promotion-target-form>
     <?= csrf_field() ?>
     <div class="admin-hint"><?= e(trans('home_promotions.database_note')) ?></div>
 

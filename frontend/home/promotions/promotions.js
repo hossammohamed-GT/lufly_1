@@ -5,8 +5,10 @@
     if (!root) return;
 
     const deck = root.querySelector('[data-hp-deck]');
+    const arena = root.querySelector('[data-hp-deck-arena]');
     const cards = Array.prototype.slice.call(root.querySelectorAll('[data-hp-card]'));
     const dots = Array.prototype.slice.call(root.querySelectorAll('[data-hp-dot]'));
+    const indexItems = Array.prototype.slice.call(root.querySelectorAll('[data-hp-index]'));
     const previous = root.querySelector('[data-hp-prev]');
     const next = root.querySelector('[data-hp-next]');
     const autoplayButton = root.querySelector('[data-hp-autoplay]');
@@ -16,343 +18,481 @@
     const detailTitle = root.querySelector('[data-hp-detail-title]');
     const detailDescription = root.querySelector('[data-hp-detail-description]');
     const detailLink = root.querySelector('[data-hp-detail-link]');
-    if (!deck || cards.length === 0) return;
+    const lightbox = document.querySelector('[data-hp-lightbox]');
+    if (!deck || !arena || cards.length === 0) return;
 
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const audioSource = root.getAttribute('data-flip-audio') || '';
-    let active = 0;
+    const audioSource = root.getAttribute('data-card-audio') || '';
+    const slots = [
+        { x: 20, y: 4, z: 0, rz: 0.8, ry: -3.2, s: 1, brightness: 1, opacity: 1 },
+        { x: 4, y: -4, z: -44, rz: -1.6, ry: -4.4, s: 0.972, brightness: 0.94, opacity: 1 },
+        { x: -12, y: -12, z: -88, rz: -4, ry: -5.6, s: 0.944, brightness: 0.88, opacity: 1 },
+        { x: -28, y: -20, z: -132, rz: -6.4, ry: -6.8, s: 0.916, brightness: 0.8, opacity: 0.98 },
+        { x: -44, y: -28, z: -176, rz: -8.8, ry: -8, s: 0.888, brightness: 0.72, opacity: 0.94 },
+        { x: -60, y: -36, z: -220, rz: -11.2, ry: -9.2, s: 0.86, brightness: 0.64, opacity: 0.86 }
+    ];
+    const dwellDuration = 4200;
+    let order = cards.map(function (_, index) { return index; });
     let sectionActive = false;
     let hovering = false;
     let focusWithin = false;
+    let dragging = null;
+    let animating = false;
     let autoplayEnabled = !reducedMotion;
-    let autoplayTimer = null;
-    let flipTimer = null;
+    let dwellElapsed = 0;
+    let lastTick = performance.now();
+    let rafId = null;
+    let lastFocus = null;
     let audioPool = [];
-    let unlockAudioElement = null;
     let audioCursor = 0;
+    let hoverX = 0;
+    let hoverY = 0;
+    let currentHoverX = 0;
+    let currentHoverY = 0;
 
-    function clearTimers() {
-        if (autoplayTimer !== null) {
-            window.clearTimeout(autoplayTimer);
-            autoplayTimer = null;
-        }
-        if (flipTimer !== null) {
-            window.clearTimeout(flipTimer);
-            flipTimer = null;
-        }
-    }
-
-    function pauseAudio() {
-        audioPool.forEach(function (audio) {
-            try {
-                audio.pause();
-                audio.currentTime = 0;
-            } catch (error) {
-                // A browser can reject currentTime before metadata is loaded.
-            }
-        });
-        if (unlockAudioElement) {
-            try {
-                unlockAudioElement.pause();
-                unlockAudioElement.currentTime = 0;
-            } catch (error) {
-                // The unlock element may not have metadata yet.
-            }
-        }
-    }
-
-    function resetFlips() {
-        cards.forEach(function (card) {
-            card.classList.remove('is-flipped');
-        });
-    }
-
-    function ensureAudioPool() {
-        if (audioPool.length > 0 || !audioSource || typeof window.Audio !== 'function') {
-            return audioPool;
-        }
-        // Lazy construction is intentional: no audio is loaded while above the section.
-        audioPool = [0, 1, 2].map(function () {
-            const audio = new window.Audio(audioSource);
-            audio.preload = 'auto';
-            audio.volume = 1;
-            return audio;
-        });
-        return audioPool;
-    }
-
-    function playFlipSound() {
-        // This guard is the main protection against sound above/outside the section.
-        // Reduced motion disables autoplay, but an explicit flip can still have sound.
-        if (!isSectionInView()) return;
-        const pool = ensureAudioPool();
-        if (pool.length === 0) return;
-        const audio = pool[audioCursor % pool.length];
-        audioCursor += 1;
-        try {
-            audio.muted = false;
-            audio.currentTime = 0;
-            const promise = audio.play();
-            if (promise && typeof promise.then === 'function') {
-                // A delayed play promise must not restart audio after leaving the section.
-                promise.then(function () {
-                    if (!isSectionInView()) audio.pause();
-                }).catch(function () {
-                    // Auto-play can be rejected until the visitor interacts with this section.
-                });
-            }
-        } catch (error) {
-            // Sound is optional; flipping and navigation still work.
-        }
-    }
-
-    function unlockAudio() {
-        if (!isSectionInView() || reducedMotion || !audioSource || typeof window.Audio !== 'function') return;
-        // Use a separate silent element so unlocking cannot pause a flip sound
-        // that starts from the same pointer/keyboard interaction.
-        if (!unlockAudioElement) {
-            unlockAudioElement = new window.Audio(audioSource);
-            unlockAudioElement.preload = 'auto';
-        }
-        try {
-            unlockAudioElement.muted = true;
-            const promise = unlockAudioElement.play();
-            if (promise && typeof promise.then === 'function') {
-                promise.then(function () {
-                    unlockAudioElement.pause();
-                    unlockAudioElement.currentTime = 0;
-                }).catch(function () {});
-            } else {
-                unlockAudioElement.pause();
-                unlockAudioElement.currentTime = 0;
-            }
-        } catch (error) {
-            // A later explicit flip can still request audio directly.
+    function clearAnimationFrame() {
+        if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
         }
     }
 
     function isSectionInView() {
-        if (!sectionActive || document.hidden) return false;
+        if (!sectionActive || document.hidden || (lightbox && !lightbox.hidden)) return false;
         const rect = root.getBoundingClientRect();
-        const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-        const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-        return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < viewportHeight
-            && rect.right > 0 && rect.left < viewportWidth;
+        const width = window.innerWidth || document.documentElement.clientWidth;
+        const height = window.innerHeight || document.documentElement.clientHeight;
+        return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < height && rect.right > 0 && rect.left < width;
     }
 
-    function canAutoPlay() {
-        return isSectionInView() && autoplayEnabled && !hovering && !focusWithin && cards.length > 1;
-    }
-
-    function scheduleAutoplay() {
-        clearTimers();
-        if (!canAutoPlay()) return;
-        autoplayTimer = window.setTimeout(autoFlip, 4200);
-    }
-
-    function autoFlip() {
-        autoplayTimer = null;
-        if (!canAutoPlay()) return;
-        const card = cards[active];
-        card.classList.add('is-flipped');
-        playFlipSound();
-        flipTimer = window.setTimeout(function () {
-            flipTimer = null;
-            if (!isSectionInView()) {
-                stopSection();
-                return;
-            }
-            card.classList.remove('is-flipped');
-            setActive((active + 1) % cards.length);
-            scheduleAutoplay();
-        }, reducedMotion ? 0 : 900);
+    function activeIndex() {
+        return order[0];
     }
 
     function updateDetail() {
-        const card = cards[active];
+        const card = cards[activeIndex()];
         if (!card) return;
-        const title = card.getAttribute('data-title') || '';
-        const description = card.getAttribute('data-description') || '';
-        const eyebrow = card.getAttribute('data-eyebrow') || '';
-        const cta = card.getAttribute('data-cta') || '';
+        const number = String(activeIndex() + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
+        if (detailNumber) detailNumber.textContent = number;
+        if (detailEyebrow) detailEyebrow.textContent = card.getAttribute('data-eyebrow') || '';
+        if (detailTitle) detailTitle.textContent = card.getAttribute('data-title') || '';
+        if (detailDescription) detailDescription.textContent = card.getAttribute('data-description') || '';
         const url = card.getAttribute('data-url') || '';
-        if (detailNumber) {
-            detailNumber.textContent = String(active + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
-        }
-        if (detailEyebrow) detailEyebrow.textContent = eyebrow;
-        if (detailTitle) detailTitle.textContent = title;
-        if (detailDescription) detailDescription.textContent = description;
         if (detailLink) {
             detailLink.hidden = url === '';
-            if (url === '') {
-                detailLink.removeAttribute('href');
-            } else {
+            if (url === '') detailLink.removeAttribute('href');
+            else {
                 detailLink.setAttribute('href', url);
-                detailLink.textContent = cta + ' →';
+                detailLink.textContent = (card.getAttribute('data-cta') || '') + ' →';
             }
+        }
+        dots.forEach(function (dot, index) {
+            const current = index === activeIndex();
+            dot.classList.toggle('is-active', current);
+            dot.setAttribute('aria-current', current ? 'true' : 'false');
+            const fill = dot.querySelector('span');
+            if (fill && !current) fill.style.width = '0%';
+        });
+        indexItems.forEach(function (item, index) {
+            item.classList.toggle('is-active', index === activeIndex());
+        });
+    }
+
+    function slotTransform(slot, depth) {
+        const x = slot.x + currentHoverX * 16 * depth;
+        const y = slot.y + currentHoverY * 11 * depth;
+        const rz = slot.rz + currentHoverX * 2.4 * depth;
+        const ry = slot.ry + currentHoverX * 14 * depth;
+        const rx = -currentHoverY * 11 * depth;
+        return 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, ' + slot.z + 'px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(' + slot.s + ')';
+    }
+
+    function applySlot(card, slotIndex, instant) {
+        const slot = slots[Math.min(slotIndex, slots.length - 1)];
+        const depth = Math.max(0.24, 1 - slotIndex * 0.14);
+        card.dataset.slot = String(slotIndex);
+        card.style.zIndex = String(20 - Math.min(slotIndex, 19));
+        if (instant || reducedMotion) card.classList.add('no-transition');
+        card.style.transform = slotTransform(slot, depth);
+        card.style.filter = 'drop-shadow(0 26px 42px rgba(23, 32, 31, ' + (0.18 + slotIndex * 0.025) + ')) brightness(' + slot.brightness + ')';
+        card.style.opacity = String(slotIndex < slots.length ? slot.opacity : 0);
+        const visible = slotIndex < slots.length;
+        card.classList.toggle('is-active', slotIndex === 0);
+        card.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        card.inert = !visible;
+        if (instant || reducedMotion) {
+            void card.offsetWidth;
+            card.classList.remove('no-transition');
         }
     }
 
-    function layoutDeck() {
-        const narrow = window.innerWidth < 700;
-        const spacing = narrow ? 24 : 48;
-        cards.forEach(function (card, index) {
-            const offset = index - active;
-            const distance = Math.abs(offset);
-            const visible = distance <= 3;
-            card.style.setProperty('--hp-x', (offset * spacing) + 'px');
-            card.style.setProperty('--hp-r', (offset * -3.2) + 'deg');
-            card.style.setProperty('--hp-s', String(Math.max(0.82, 1 - distance * 0.055)));
-            card.style.setProperty('--hp-o', visible ? String(Math.max(0.18, 1 - distance * 0.22)) : '0');
-            card.style.setProperty('--hp-z', String(100 - distance));
-            card.classList.toggle('is-active', index === active);
-            card.setAttribute('aria-hidden', visible ? 'false' : 'true');
-            // Keep off-deck controls out of the keyboard tab order.
-            card.inert = distance > 2;
+    function layoutDeck(instant) {
+        order.forEach(function (cardIndex, slotIndex) {
+            const card = cards[cardIndex];
+            if (card) applySlot(card, slotIndex, instant);
         });
-        dots.forEach(function (dot, index) {
-            const current = index === active;
-            dot.classList.toggle('is-active', current);
-            dot.setAttribute('aria-current', current ? 'true' : 'false');
-        });
+        updateDetail();
     }
 
-    function setActive(index) {
-        clearTimers();
-        resetFlips();
-        active = (index + cards.length) % cards.length;
-        updateDetail();
-        layoutDeck();
-        scheduleAutoplay();
+    function easeInOutSine(value) {
+        return -(Math.cos(Math.PI * value) - 1) / 2;
+    }
+
+    function animateCard(card, start, end, direction, duration, onDone) {
+        if (reducedMotion) {
+            applySlot(card, Number(end.slot), true);
+            onDone();
+            return;
+        }
+        animating = true;
+        card.classList.add('no-transition');
+        const startTime = performance.now();
+        const swing = direction * Math.max(110, deck.offsetWidth * 0.48);
+        function frame(now) {
+            const raw = Math.min(1, (now - startTime) / duration);
+            const eased = easeInOutSine(raw);
+            const arc = Math.sin(Math.PI * eased);
+            const x = start.x + (end.x - start.x) * eased + swing * arc;
+            const y = start.y + (end.y - start.y) * eased - 24 * arc;
+            const z = start.z + (end.z - start.z) * eased;
+            const rz = start.rz + (end.rz - start.rz) * eased + direction * 7 * arc;
+            const ry = start.ry + (end.ry - start.ry) * eased - direction * 14 * arc;
+            const scale = start.s + (end.s - start.s) * eased;
+            card.style.transform = 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, ' + z.toFixed(2) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
+            card.style.opacity = String(start.opacity + (end.opacity - start.opacity) * eased);
+            if (raw < 1) requestAnimationFrame(frame);
+            else {
+                card.classList.remove('no-transition');
+                animating = false;
+                onDone();
+            }
+        }
+        requestAnimationFrame(frame);
+    }
+
+    function poseFor(card) {
+        const slotIndex = Math.max(0, Math.min(slots.length - 1, Number(card.dataset.slot) || 0));
+        return Object.assign({ slot: slotIndex }, slots[slotIndex]);
+    }
+
+    function playCardSound() {
+        // Sound is optional and is never started while the section is off screen.
+        if (!audioSource || !isSectionInView() || typeof window.Audio !== 'function') return;
+        if (audioPool.length === 0) {
+            audioPool = [0, 1, 2].map(function () {
+                const audio = new window.Audio(audioSource);
+                audio.preload = 'auto';
+                audio.volume = 0.7;
+                return audio;
+            });
+        }
+        const audio = audioPool[audioCursor % audioPool.length];
+        audioCursor += 1;
+        try {
+            audio.currentTime = 0;
+            const promise = audio.play();
+            if (promise && typeof promise.catch === 'function') promise.catch(function () {});
+        } catch (error) {
+            // Navigation remains available when browser audio policy rejects playback.
+        }
+    }
+
+    function finishMove() {
+        animating = false;
+        layoutDeck(false);
+        dwellElapsed = 0;
     }
 
     function move(direction) {
-        if (!isSectionInView()) return;
-        setActive(active + direction);
-    }
-
-    function stopSection() {
-        sectionActive = false;
-        root.setAttribute('data-section-active', 'false');
-        root.classList.remove('is-active');
-        clearTimers();
-        resetFlips();
-        pauseAudio();
-    }
-
-    function startSection() {
-        if (sectionActive) {
-            scheduleAutoplay();
-            return;
-        }
-        sectionActive = true;
-        root.setAttribute('data-section-active', 'true');
-        root.classList.add('is-active');
-        layoutDeck();
-        scheduleAutoplay();
-    }
-
-    cards.forEach(function (card) {
-        const flip = card.querySelector('[data-hp-flip]');
-        if (!flip) return;
-        flip.addEventListener('click', function () {
-            // A click outside the visible section must never flip or make sound.
-            if (!isSectionInView()) return;
-            clearTimers();
-            const index = Number(card.getAttribute('data-index'));
-            if (index !== active) setActive(index);
-            const willFlip = !card.classList.contains('is-flipped');
-            card.classList.toggle('is-flipped', willFlip);
-            if (willFlip) playFlipSound();
-            scheduleAutoplay();
+        if (!isSectionInView() || animating || order.length < 2) return;
+        animating = true;
+        dwellElapsed = 0;
+        const movedIndex = direction > 0 ? order.shift() : order.pop();
+        if (direction > 0) order.push(movedIndex);
+        else order.unshift(movedIndex);
+        const movedCard = cards[movedIndex];
+        const oldPose = poseFor(movedCard);
+        const newSlot = direction > 0 ? order.length - 1 : 0;
+        const end = Object.assign({ slot: newSlot }, slots[Math.min(newSlot, slots.length - 1)]);
+        order.forEach(function (cardIndex, slotIndex) {
+            if (cardIndex !== movedIndex) applySlot(cards[cardIndex], slotIndex, false);
         });
+        updateDetail();
+        playCardSound();
+        animateCard(movedCard, oldPose, end, direction, 720, function () {
+            applySlot(movedCard, newSlot, true);
+            finishMove();
+        });
+    }
+
+    function bringToFront(target) {
+        if (!isSectionInView() || animating || target === activeIndex()) return;
+        const oldSlot = order.indexOf(target);
+        if (oldSlot < 0) return;
+        const card = cards[target];
+        const oldPose = poseFor(card);
+        order.splice(oldSlot, 1);
+        order.unshift(target);
+        animating = true;
+        dwellElapsed = 0;
+        order.forEach(function (cardIndex, slotIndex) {
+            if (cardIndex !== target) applySlot(cards[cardIndex], slotIndex, false);
+        });
+        updateDetail();
+        playCardSound();
+        animateCard(card, oldPose, Object.assign({ slot: 0 }, slots[0]), -1, 680, function () {
+            applySlot(card, 0, true);
+            finishMove();
+        });
+    }
+
+    function canAutoPlay() {
+        return isSectionInView() && autoplayEnabled && !hovering && !focusWithin && !dragging && !animating && order.length > 1;
+    }
+
+    function tick(now) {
+        const delta = Math.min(100, now - lastTick);
+        lastTick = now;
+        const targetX = hovering ? hoverX : 0;
+        const targetY = hovering ? hoverY : 0;
+        currentHoverX += (targetX - currentHoverX) * Math.min(1, delta / 120);
+        currentHoverY += (targetY - currentHoverY) * Math.min(1, delta / 120);
+        if (!animating && !dragging && (Math.abs(targetX - currentHoverX) > 0.002 || Math.abs(targetY - currentHoverY) > 0.002)) {
+            order.forEach(function (cardIndex, slotIndex) {
+                const card = cards[cardIndex];
+                if (!card) return;
+                card.style.transition = 'none';
+                card.style.transform = slotTransform(slots[Math.min(slotIndex, slots.length - 1)], Math.max(0.24, 1 - slotIndex * 0.14));
+            });
+        } else if (!animating && !dragging) {
+            order.forEach(function (cardIndex) {
+                const card = cards[cardIndex];
+                if (card && card.style.transition === 'none') card.style.transition = '';
+            });
+        }
+        if (canAutoPlay()) {
+            dwellElapsed += delta;
+            const fill = dots[activeIndex()] && dots[activeIndex()].querySelector('span');
+            if (fill) fill.style.width = Math.min(100, dwellElapsed / dwellDuration * 100) + '%';
+            if (dwellElapsed >= dwellDuration) move(1);
+        }
+        rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+        clearAnimationFrame();
+        lastTick = performance.now();
+        rafId = requestAnimationFrame(tick);
+    }
+
+    function stopLoop() {
+        clearAnimationFrame();
+    }
+
+    function updateAutoplayButton() {
+        if (!autoplayButton) return;
+        autoplayButton.setAttribute('aria-pressed', autoplayEnabled ? 'true' : 'false');
+        if (autoplayLabel) autoplayLabel.textContent = autoplayEnabled
+            ? (autoplayButton.getAttribute('data-pause-label') || 'Pause auto-play')
+            : (autoplayButton.getAttribute('data-autoplay-label') || 'Auto-play');
+    }
+
+    function openLightbox(index) {
+        if (!lightbox) return;
+        const card = cards[index];
+        if (!card) return;
+        lastFocus = document.activeElement;
+        const image = card.querySelector('.hp-card-poster');
+        const lightboxImage = lightbox.querySelector('[data-hp-lightbox-image]');
+        if (lightboxImage && image) {
+            lightboxImage.src = image.currentSrc || image.src;
+            lightboxImage.alt = image.alt;
+        }
+        const setText = function (selector, value) {
+            const element = lightbox.querySelector(selector);
+            if (element) element.textContent = value || '';
+        };
+        setText('[data-hp-lightbox-eyebrow]', card.getAttribute('data-eyebrow'));
+        setText('[data-hp-lightbox-title]', card.getAttribute('data-title'));
+        setText('[data-hp-lightbox-description]', card.getAttribute('data-description'));
+        const link = lightbox.querySelector('[data-hp-lightbox-link]');
+        const url = card.getAttribute('data-url') || '';
+        if (link) {
+            link.hidden = url === '';
+            if (url === '') link.removeAttribute('href');
+            else {
+                link.href = url;
+                link.textContent = (card.getAttribute('data-cta') || '') + ' →';
+            }
+        }
+        lightbox.hidden = false;
+        document.body.classList.add('hp-modal-open');
+        const close = lightbox.querySelector('[data-hp-lightbox-close]');
+        if (close) close.focus();
+        dwellElapsed = 0;
+    }
+
+    function closeLightbox() {
+        if (!lightbox || lightbox.hidden) return;
+        lightbox.hidden = true;
+        document.body.classList.remove('hp-modal-open');
+        if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+        lastTick = performance.now();
+    }
+
+    cards.forEach(function (card, index) {
+        const expand = card.querySelector('[data-hp-expand]');
+        if (expand) expand.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (!isSectionInView()) return;
+            openLightbox(index);
+        });
+        let pointerId = null;
+        let startX = 0;
+        let startY = 0;
+        let dx = 0;
+        let dy = 0;
+        let startedAt = 0;
+        let originSlot = 0;
+        card.addEventListener('pointerdown', function (event) {
+            if (event.target.closest('[data-hp-expand]') || animating || !isSectionInView()) return;
+            if (event.button !== undefined && event.button !== 0) return;
+            pointerId = event.pointerId;
+            startX = event.clientX;
+            startY = event.clientY;
+            dx = 0;
+            dy = 0;
+            startedAt = performance.now();
+            originSlot = Number(card.dataset.slot) || 0;
+            dragging = card;
+            card.classList.add('is-dragging');
+            card.style.zIndex = '40';
+            try { card.setPointerCapture(pointerId); } catch (error) {}
+        });
+        card.addEventListener('pointermove', function (event) {
+            if (dragging !== card || event.pointerId !== pointerId) return;
+            dx = event.clientX - startX;
+            dy = event.clientY - startY;
+            const base = slots[Math.min(originSlot, slots.length - 1)];
+            const rz = base.rz + Math.max(-12, Math.min(12, dx * 0.04));
+            const ry = base.ry + Math.max(-16, Math.min(16, -dx * 0.045));
+            card.style.transform = 'translate3d(' + (base.x + dx).toFixed(1) + 'px, ' + (base.y + dy).toFixed(1) + 'px, 64px) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(1.03)';
+            card.style.filter = 'drop-shadow(0 34px 48px rgba(23, 32, 31, .3)) brightness(1.03)';
+        });
+        function finishDrag(event) {
+            if (dragging !== card || event.pointerId !== pointerId) return;
+            try { card.releasePointerCapture(pointerId); } catch (error) {}
+            card.classList.remove('is-dragging');
+            dragging = null;
+            pointerId = null;
+            const elapsed = Math.max(1, performance.now() - startedAt);
+            const distance = Math.hypot(dx, dy);
+            const velocity = distance / elapsed;
+            if (originSlot !== 0) {
+                bringToFront(index);
+                return;
+            }
+            if (Math.abs(dx) > 82 || distance > 120 || (distance > 34 && velocity > 0.42)) move(dx >= 0 ? -1 : 1);
+            else applySlot(card, 0, false);
+        }
+        card.addEventListener('pointerup', finishDrag);
+        card.addEventListener('pointercancel', finishDrag);
     });
 
     dots.forEach(function (dot) {
         dot.addEventListener('click', function () {
             if (!isSectionInView()) return;
-            setActive(Number(dot.getAttribute('data-index')) || 0);
+            bringToFront(Number(dot.getAttribute('data-index')) || 0);
+        });
+    });
+    indexItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+            if (!isSectionInView()) return;
+            bringToFront(Number(item.getAttribute('data-hp-index')) || 0);
         });
     });
     if (previous) previous.addEventListener('click', function () { move(-1); });
     if (next) next.addEventListener('click', function () { move(1); });
-
-    function updateAutoplayButton() {
-        if (!autoplayButton) return;
-        autoplayButton.setAttribute('aria-pressed', autoplayEnabled ? 'true' : 'false');
-        if (autoplayLabel) {
-            // The label describes the action: pause while playing, play while paused.
-            autoplayLabel.textContent = autoplayEnabled
-                ? (autoplayButton.getAttribute('data-pause-label') || 'Pause auto-play')
-                : (autoplayButton.getAttribute('data-autoplay-label') || 'Auto-play');
-        }
-    }
-
-    if (autoplayButton) {
+    if (autoplayButton) autoplayButton.addEventListener('click', function () {
+        autoplayEnabled = !autoplayEnabled;
         updateAutoplayButton();
-        autoplayButton.addEventListener('click', function () {
-            autoplayEnabled = !autoplayEnabled;
-            updateAutoplayButton();
-            if (autoplayEnabled) scheduleAutoplay(); else clearTimers();
-        });
-    }
+        dwellElapsed = 0;
+    });
 
+    arena.addEventListener('pointermove', function (event) {
+        if (!isSectionInView()) return;
+        const rect = arena.getBoundingClientRect();
+        hoverX = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
+        hoverY = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+        const card = cards[activeIndex()];
+        if (card) {
+            const cardRect = card.getBoundingClientRect();
+            card.style.setProperty('--glare-x', Math.max(0, Math.min(100, (event.clientX - cardRect.left) / Math.max(1, cardRect.width) * 100)) + '%');
+            card.style.setProperty('--glare-y', Math.max(0, Math.min(100, (event.clientY - cardRect.top) / Math.max(1, cardRect.height) * 100)) + '%');
+        }
+    });
+    arena.addEventListener('pointerleave', function () { hoverX = 0; hoverY = 0; });
     root.addEventListener('pointerenter', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
         hovering = true;
-        clearTimers();
-        pauseAudio();
+        dwellElapsed = 0;
     });
     root.addEventListener('pointerleave', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
         hovering = false;
-        scheduleAutoplay();
+        hoverX = 0;
+        hoverY = 0;
+        lastTick = performance.now();
     });
-    root.addEventListener('focusin', function () {
-        focusWithin = true;
-        clearTimers();
-        pauseAudio();
-    });
+    root.addEventListener('focusin', function () { focusWithin = true; dwellElapsed = 0; });
     root.addEventListener('focusout', function () {
         if (root.contains(document.activeElement)) return;
         focusWithin = false;
-        scheduleAutoplay();
+        lastTick = performance.now();
     });
-    // Audio unlock listeners are scoped to this section, never window/global.
-    root.addEventListener('pointerdown', unlockAudio, { passive: true });
-    root.addEventListener('touchstart', unlockAudio, { passive: true });
-    root.addEventListener('keydown', unlockAudio);
-
-    document.addEventListener('visibilitychange', function () {
-        if (document.hidden) {
-            clearTimers();
-            pauseAudio();
-        } else {
-            scheduleAutoplay();
+    root.addEventListener('keydown', function (event) {
+        if (lightbox && !lightbox.hidden) return;
+        if (event.key === 'ArrowRight') { event.preventDefault(); move(1); }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1); }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (!lightbox || lightbox.hidden) return;
+        if (event.key === 'Escape') { event.preventDefault(); closeLightbox(); }
+        if (event.key === 'Tab') {
+            const focusable = lightbox.querySelectorAll('button, a[href]');
+            if (focusable.length === 0) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         }
     });
-    window.addEventListener('pagehide', stopSection);
-    window.addEventListener('resize', layoutDeck, { passive: true });
+    lightbox && lightbox.querySelectorAll('[data-hp-lightbox-close]').forEach(function (button) {
+        button.addEventListener('click', closeLightbox);
+    });
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) stopLoop(); else { lastTick = performance.now(); startLoop(); }
+    });
+    window.addEventListener('pagehide', function () { sectionActive = false; root.setAttribute('data-section-active', 'false'); stopLoop(); closeLightbox(); });
+    window.addEventListener('pageshow', function () { if (sectionActive) startLoop(); });
+    window.addEventListener('resize', function () { layoutDeck(true); }, { passive: true });
 
-    deck.classList.add('is-enhanced');
-    updateDetail();
-    layoutDeck();
-
+    updateAutoplayButton();
+    layoutDeck(true);
+    startLoop();
     if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
-                if (entry.isIntersecting && entry.intersectionRatio >= 0.15) startSection();
-                else stopSection();
+                sectionActive = entry.isIntersecting && entry.intersectionRatio >= 0.15;
+                root.setAttribute('data-section-active', sectionActive ? 'true' : 'false');
+                root.classList.toggle('is-active', sectionActive);
+                if (sectionActive) { lastTick = performance.now(); startLoop(); }
             });
         }, { threshold: [0, 0.15, 0.35, 0.6] });
         observer.observe(root);
     } else {
-        const checkPosition = function () {
-            const rect = root.getBoundingClientRect();
-            const visible = rect.bottom > 0 && rect.top < (window.innerHeight || document.documentElement.clientHeight);
-            if (visible) startSection(); else stopSection();
-        };
-        window.addEventListener('scroll', checkPosition, { passive: true });
-        checkPosition();
+        sectionActive = true;
+        root.setAttribute('data-section-active', 'true');
+        startLoop();
     }
 })();

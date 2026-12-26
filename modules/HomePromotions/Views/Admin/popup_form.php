@@ -11,7 +11,7 @@ $durationSeconds = old('duration_seconds', (string) ($durationMs / 1000));
 $minDurationSeconds = (int) config('home-promotions.popup.min_duration_ms', 1000) / 1000;
 $maxDurationSeconds = (int) config('home-promotions.popup.max_duration_ms', 60000) / 1000;
 ?>
-<form method="post" action="<?= e(route('admin.home-promotions.popup.update')) ?>" enctype="multipart/form-data" class="stack admin-form" data-promotion-target-form>
+<form method="post" action="<?= e(route('admin.home-promotions.popup.update')) ?>" enctype="multipart/form-data" class="stack admin-form hp-admin-form" data-promotion-target-form>
     <?= csrf_field() ?>
     <input type="hidden" name="is_active" value="1">
     <div class="admin-hint"><?= e(trans('home_promotions.database_note')) ?></div>

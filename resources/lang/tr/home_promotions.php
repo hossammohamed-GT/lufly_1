@@ -52,4 +52,13 @@ return [
     'popup_countdown' => 'Bu mesaj kapanacak:',
     'popup_continue' => 'Siteye devam et',
     'database_note' => 'Bu özellikleri kaydetmeden önce Ana sayfa promosyonları veritabanı migrasyonunu veya database/patches içindeki MySQL yamasını uygulayın.',
+    'drag_hint' => 'Keşfetmek için herhangi bir kartı sürükleyin · Duraklatmak için üzerine gelin',
+    'expand' => 'Tam görünümü aç',
+    'collection' => 'Koleksiyon dizini',
+    'lightbox_close' => 'Tam görünümü kapat',
+    'view_card' => 'Kartı görüntüle',
+    'popup_feature_experience' => 'Gelişmiş Deneyim',
+    'popup_feature_products' => 'Daha Fazla Ürün',
+    'popup_feature_design' => 'Modern Tasarım',
+    'popup_feature_support' => 'Daha İyi Destek',
 ];

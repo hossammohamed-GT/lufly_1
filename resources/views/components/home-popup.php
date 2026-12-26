@@ -27,7 +27,7 @@ $width = max(1, (int) ($popup['image_width'] ?? 1280));
 $height = max(1, (int) ($popup['image_height'] ?? 720));
 ?>
 <div class="home-popup" data-home-popup data-delay="<?= $delay ?>" data-duration="<?= $duration ?>" data-pause-on-hover="true" hidden>
-    <div class="home-popup-backdrop" data-popup-close aria-hidden="true"></div>
+    <div class="home-popup-backdrop" aria-hidden="true"></div>
     <section class="home-popup-card" role="dialog" aria-modal="true" aria-labelledby="home-popup-title">
         <div class="home-popup-media">
             <img src="<?= e($image) ?>" alt="<?= e($alt) ?>" width="<?= $width ?>" height="<?= $height ?>" decoding="async">
@@ -36,6 +36,24 @@ $height = max(1, (int) ($popup['image_height'] ?? 720));
             <?php if ($eyebrow !== ''): ?><p class="home-popup-eyebrow"><?= e($eyebrow) ?></p><?php endif; ?>
             <h2 id="home-popup-title"><?= e($title) ?></h2>
             <p class="home-popup-description"><?= e($description) ?></p>
+            <div class="home-popup-features">
+                <div class="home-popup-feature">
+                    <span class="home-popup-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 5-7 5-7-5 7-5zm0 10v7M5 8l7 5 7-5"></path></svg></span>
+                    <span><?= e(trans('home_promotions.popup_feature_experience')) ?></span>
+                </div>
+                <div class="home-popup-feature">
+                    <span class="home-popup-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><rect x="14" y="14" width="6" height="6" rx="1"></rect></svg></span>
+                    <span><?= e(trans('home_promotions.popup_feature_products')) ?></span>
+                </div>
+                <div class="home-popup-feature">
+                    <span class="home-popup-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"></path></svg></span>
+                    <span><?= e(trans('home_promotions.popup_feature_design')) ?></span>
+                </div>
+                <div class="home-popup-feature">
+                    <span class="home-popup-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0116 0v2M4 13h3v6H5a1 1 0 01-1-1v-5zm16 0h-3v6h2a1 1 0 001-1v-5zM17 19c0 2-2 3-5 3"></path></svg></span>
+                    <span><?= e(trans('home_promotions.popup_feature_support')) ?></span>
+                </div>
+            </div>
             <div class="home-popup-actions">
                 <?php if ($url !== ''): ?>
                     <a class="home-popup-continue" href="<?= e($url) ?>" <?= external_link_attrs($url) ?>><?= e($cta) ?> <span aria-hidden="true">→</span></a>

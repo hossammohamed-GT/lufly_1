@@ -52,4 +52,13 @@ return [
     'popup_countdown' => 'This message will close in',
     'popup_continue' => 'Continue to Website',
     'database_note' => 'Apply the Home promotions database migration, or the MySQL patch in database/patches, before saving these features.',
+    'drag_hint' => 'Drag any card to explore · Hover to pause',
+    'expand' => 'Open full view',
+    'collection' => 'Collection index',
+    'lightbox_close' => 'Close full view',
+    'view_card' => 'View card',
+    'popup_feature_experience' => 'Enhanced Experience',
+    'popup_feature_products' => 'More Products',
+    'popup_feature_design' => 'Modern Design',
+    'popup_feature_support' => 'Better Support',
 ];

@@ -14,6 +14,9 @@
 <link rel="stylesheet" href="<?= e(asset('frontend/design-system/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('frontend/admin/admin.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('frontend/admin/admin-refresh.css')) ?>">
+<?php if (str_starts_with($currentPath, 'admin/home-promotions')): ?>
+<link rel="stylesheet" href="<?= e(asset('frontend/admin/home-promotions.css')) ?>">
+<?php endif; ?>
 </head>
 <body class="ds-app admin-body<?= $productsAdmin ? ' admin-products-page' : '' ?>"
       data-inline-save-label="<?= e(trans('common.save')) ?>"
