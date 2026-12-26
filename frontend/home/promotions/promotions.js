@@ -79,6 +79,24 @@
         return order[0];
     }
 
+    function progressWidth() {
+        return Math.min(100, dwellElapsed / dwellDuration * 100) + '%';
+    }
+
+    function setLinkContent(link, label) {
+        if (!link) return;
+        link.textContent = '';
+        const text = document.createElement('span');
+        text.setAttribute('data-hp-link-label', '');
+        text.textContent = label || '';
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-arrow-right';
+        icon.setAttribute('aria-hidden', 'true');
+        link.appendChild(text);
+        link.appendChild(document.createTextNode(' '));
+        link.appendChild(icon);
+    }
+
     function updateDetail() {
         const card = cards[activeIndex()];
         if (!card) return;
@@ -93,7 +111,7 @@
             if (url === '') detailLink.removeAttribute('href');
             else {
                 detailLink.setAttribute('href', url);
-                detailLink.textContent = (card.getAttribute('data-cta') || '') + ' →';
+                setLinkContent(detailLink, card.getAttribute('data-cta') || '');
             }
         }
         dots.forEach(function (dot, index) {
@@ -101,10 +119,13 @@
             dot.classList.toggle('is-active', current);
             dot.setAttribute('aria-current', current ? 'true' : 'false');
             const fill = dot.querySelector('span');
-            if (fill && !current) fill.style.width = '0%';
+            if (fill) fill.style.width = current ? progressWidth() : '0%';
         });
         indexItems.forEach(function (item, index) {
-            item.classList.toggle('is-active', index === activeIndex());
+            const current = index === activeIndex();
+            item.classList.toggle('is-active', current);
+            const fill = item.querySelector('[data-hp-index-progress] > span');
+            if (fill) fill.style.width = current ? progressWidth() : '0%';
         });
     }
 
@@ -213,8 +234,8 @@
 
     function finishMove() {
         animating = false;
-        layoutDeck(false);
         dwellElapsed = 0;
+        layoutDeck(false);
     }
 
     function move(direction) {
@@ -262,6 +283,18 @@
         return true;
     }
 
+    function setCardHover(value) {
+        if (hovering === value) return;
+        hovering = value;
+        if (value) {
+            dwellElapsed = 0;
+        } else {
+            hoverX = 0;
+            hoverY = 0;
+            lastTick = performance.now();
+        }
+    }
+
     function canAutoPlay() {
         return isSectionInView() && autoplayEnabled && !hovering && !dragging && !animating && order.length > 1;
     }
@@ -289,7 +322,9 @@
         if (canAutoPlay()) {
             dwellElapsed += delta;
             const fill = dots[activeIndex()] && dots[activeIndex()].querySelector('span');
-            if (fill) fill.style.width = Math.min(100, dwellElapsed / dwellDuration * 100) + '%';
+            const indexFill = indexItems[activeIndex()] && indexItems[activeIndex()].querySelector('[data-hp-index-progress] > span');
+            if (fill) fill.style.width = progressWidth();
+            if (indexFill) indexFill.style.width = progressWidth();
             if (dwellElapsed >= dwellDuration) move(1);
         }
         rafId = requestAnimationFrame(tick);
@@ -330,7 +365,7 @@
             if (url === '') link.removeAttribute('href');
             else {
                 link.href = url;
-                link.textContent = (card.getAttribute('data-cta') || '') + ' →';
+                setLinkContent(link, card.getAttribute('data-cta') || '');
             }
         }
         lightbox.hidden = false;
@@ -354,6 +389,14 @@
             event.stopPropagation();
             if (!isSectionInView()) return;
             openLightbox(index);
+        });
+        card.addEventListener('pointerenter', function (event) {
+            if (event.pointerType && event.pointerType !== 'mouse') return;
+            setCardHover(true);
+        });
+        card.addEventListener('pointerleave', function (event) {
+            if (event.pointerType && event.pointerType !== 'mouse') return;
+            setCardHover(false);
         });
         let pointerId = null;
         let startX = 0;
@@ -443,38 +486,26 @@
     if (previous) previous.addEventListener('click', function () { move(-1); });
     if (next) next.addEventListener('click', function () { move(1); });
 
+    root.addEventListener('pointermove', function (event) {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        const targetCard = event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-hp-card]') : null;
+        setCardHover(Boolean(targetCard));
+    });
+    root.addEventListener('pointerleave', function (event) {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        setCardHover(false);
+    });
     arena.addEventListener('pointermove', function (event) {
         if (!isSectionInView()) return;
         const rect = arena.getBoundingClientRect();
         hoverX = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
         hoverY = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
-        const card = cards[activeIndex()];
-        if (card) {
-            const cardRect = card.getBoundingClientRect();
-            card.style.setProperty('--glare-x', Math.max(0, Math.min(100, (event.clientX - cardRect.left) / Math.max(1, cardRect.width) * 100)) + '%');
-            card.style.setProperty('--glare-y', Math.max(0, Math.min(100, (event.clientY - cardRect.top) / Math.max(1, cardRect.height) * 100)) + '%');
-        }
     });
-    arena.addEventListener('pointerleave', function () { hoverX = 0; hoverY = 0; });
-    root.addEventListener('pointerenter', function (event) {
+    arena.addEventListener('pointerleave', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
-        hovering = true;
-        dwellElapsed = 0;
-    });
-    root.addEventListener('pointerleave', function (event) {
-        if (event.pointerType && event.pointerType !== 'mouse') return;
-        hovering = false;
+        setCardHover(false);
         hoverX = 0;
         hoverY = 0;
-        lastTick = performance.now();
-    });
-    root.addEventListener('pointerout', function (event) {
-        if (event.pointerType && event.pointerType !== 'mouse') return;
-        if (event.relatedTarget && root.contains(event.relatedTarget)) return;
-        hovering = false;
-        hoverX = 0;
-        hoverY = 0;
-        lastTick = performance.now();
     });
     // Focus restarts the dwell timer without leaving autoplay stalled.
     root.addEventListener('focusin', function () { dwellElapsed = 0; });

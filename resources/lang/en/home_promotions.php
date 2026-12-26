@@ -56,7 +56,6 @@ return [
     'popup_countdown' => 'This message will close in',
     'popup_explore' => 'Explore',
     'database_note' => 'Apply the Home promotions database migration, or the MySQL patch in database/patches, before saving these features.',
-    'drag_hint' => 'Drag any card to explore · Hover to pause',
     'expand' => 'Open full view',
     'collection' => 'Collection index',
     'lightbox_close' => 'Close full view',

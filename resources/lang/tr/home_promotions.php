@@ -56,7 +56,6 @@ return [
     'popup_countdown' => 'Bu mesaj kapanacak:',
     'popup_explore' => 'Keşfet',
     'database_note' => 'Bu özellikleri kaydetmeden önce Ana sayfa promosyonları veritabanı migrasyonunu veya database/patches içindeki MySQL yamasını uygulayın.',
-    'drag_hint' => 'Keşfetmek için herhangi bir kartı sürükleyin · Duraklatmak için üzerine gelin',
     'expand' => 'Tam görünümü aç',
     'collection' => 'Koleksiyon dizini',
     'lightbox_close' => 'Tam görünümü kapat',

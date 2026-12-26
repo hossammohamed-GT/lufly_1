@@ -56,7 +56,6 @@ return [
     'popup_countdown' => 'Tato zpráva se zavře za',
     'popup_explore' => 'Prozkoumat',
     'database_note' => 'Před uložením těchto funkcí použijte migraci databáze propagačních karet domovské stránky nebo MySQL záplatu v database/patches.',
-    'drag_hint' => 'Pro prohlížení přetáhněte kartu · Pro pozastavení najetě myší',
     'expand' => 'Otevřít plný náhled',
     'collection' => 'Přehled kolekce',
     'lightbox_close' => 'Zavřít plný náhled',

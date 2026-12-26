@@ -9,6 +9,8 @@ try {
 if ($cards === []) {
     return;
 }
+$view->pushStyle('frontend/vendor/fontawesome/css/fontawesome.min.css');
+$view->pushStyle('frontend/vendor/fontawesome/css/solid.min.css');
 $view->pushStyle('frontend/home/promotions/promotions.css');
 $view->pushScript('frontend/home/promotions/promotions.js');
 $first = $cards[0];
@@ -37,18 +39,15 @@ $audio = asset('frontend/home/promotions/flip.wav');
             <h3 data-hp-detail-title><?= e($firstTitle) ?></h3>
             <p class="hp-detail-description" data-hp-detail-description><?= e($firstDescription) ?></p>
             <?php if ($firstUrl !== ''): ?>
-                <a class="hp-detail-link" href="<?= e($firstUrl) ?>" data-hp-detail-link <?= external_link_attrs($firstUrl) ?>><?= e($firstCta) ?> <span aria-hidden="true">→</span></a>
+                <a class="hp-detail-link" href="<?= e($firstUrl) ?>" data-hp-detail-link <?= external_link_attrs($firstUrl) ?>><span data-hp-link-label><?= e($firstCta) ?></span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
             <?php else: ?>
                 <a class="hp-detail-link" href="#" data-hp-detail-link hidden></a>
             <?php endif; ?>
-            <p class="hp-gesture-hint"><?= e(trans('home_promotions.drag_hint')) ?></p>
         </aside>
 
         <div class="hp-deck-arena" data-hp-deck-arena>
-            <span class="hp-deck-reticle" aria-hidden="true"></span>
             <div class="hp-deck" data-hp-deck>
                 <svg class="hp-card-orbit" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    <rect class="hp-card-orbit-track" x="1" y="1" width="98" height="148" rx="12" vector-effect="non-scaling-stroke"></rect>
                     <circle class="hp-card-orbit-light" cx="0" cy="0" r="1.8" vector-effect="non-scaling-stroke">
                         <animateMotion dur="7s" repeatCount="indefinite" calcMode="linear" path="M 50 1 H 88 Q 99 1 99 12 V 138 Q 99 149 88 149 H 12 Q 1 149 1 138 V 12 Q 1 1 12 1 Z"></animateMotion>
                     </circle>
@@ -77,7 +76,6 @@ $audio = asset('frontend/home/promotions/flip.wav');
                              style="--hp-index: <?= $index ?>">
                         <div class="hp-card-inner">
                             <img class="hp-card-poster" src="<?= e($image) ?>" alt="<?= e($alt) ?>" width="<?= $width ?>" height="<?= $height ?>" loading="<?= $index === 0 ? 'eager' : 'lazy' ?>" decoding="async" draggable="false">
-                            <span class="hp-card-glare" aria-hidden="true"></span>
                             <div class="hp-card-label" data-hp-card-label aria-hidden="true">
                                 <span class="hp-card-label-number"><?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
                                 <span class="hp-card-label-copy">
@@ -101,6 +99,7 @@ $audio = asset('frontend/home/promotions/flip.wav');
                     <button class="hp-index-item<?= $index === 0 ? ' is-active' : '' ?>" type="button" data-hp-index="<?= $index ?>">
                         <span><?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
                         <strong><?= e((string) ($card['title'] ?? $card['message'] ?? '')) ?></strong>
+                        <span class="hp-index-progress" data-hp-index-progress aria-hidden="true"><span></span></span>
                     </button>
                 <?php endforeach; ?>
             </nav>
@@ -133,7 +132,7 @@ $audio = asset('frontend/home/promotions/flip.wav');
             <p class="hp-detail-eyebrow" data-hp-lightbox-eyebrow><?= e($firstEyebrow) ?></p>
             <h3 id="hp-lightbox-title" data-hp-lightbox-title><?= e($firstTitle) ?></h3>
             <p data-hp-lightbox-description><?= e($firstDescription) ?></p>
-            <a class="hp-detail-link" data-hp-lightbox-link href="<?= e($firstUrl) ?>" <?= $firstUrl !== '' ? external_link_attrs($firstUrl) : 'hidden' ?>><?= e($firstCta) ?> <span aria-hidden="true">→</span></a>
+            <a class="hp-detail-link" data-hp-lightbox-link href="<?= e($firstUrl) ?>" <?= $firstUrl !== '' ? external_link_attrs($firstUrl) : 'hidden' ?>><span data-hp-link-label><?= e($firstCta) ?></span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
 </div>
