@@ -44,6 +44,18 @@
     </div>
 </div>
 
+<div class="adm-loading-screen" data-admin-loading hidden role="status" aria-live="polite" aria-atomic="true" tabindex="-1"
+     data-saving-title="<?= e(trans('common.saving')) ?>"
+     data-saving-note="<?= e(trans('common.saving_note')) ?>"
+     data-loading-title="<?= e(trans('common.loading')) ?>"
+     data-loading-note="<?= e(trans('common.loading_note')) ?>">
+    <div class="adm-loading-card">
+        <span class="adm-loading-spinner" aria-hidden="true"></span>
+        <strong data-admin-loading-title><?= e(trans('common.saving')) ?></strong>
+        <p data-admin-loading-note><?= e(trans('common.saving_note')) ?></p>
+    </div>
+</div>
+
 <?php  ?>
 <div class="adm-lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="<?= e(trans('products.images_title')) ?>">
     <div class="adm-lightbox-backdrop" data-lightbox-close></div>
