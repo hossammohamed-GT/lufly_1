@@ -1,4 +1,4 @@
-<?php $translator = $translator ?? null; $locale = $translator instanceof \Core\Localization\Translator ? $translator->getLocale() : (string) config('localization.default', 'en'); $basePath = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/'); $direction = in_array($locale, ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr'; $currentPath = trim((string) request()->path(), '/'); $navItems = [ ['href' => route('admin.dashboard'), 'label' => trans('common.dashboard'), 'active' => $currentPath === 'admin'], ['href' => route('admin.products.index'), 'label' => trans('common.products'), 'active' => str_starts_with($currentPath, 'admin/products') && !str_starts_with($currentPath, 'admin/products/families')], ['href' => route('admin.products.families'), 'label' => trans('products.families_title'), 'active' => str_starts_with($currentPath, 'admin/products/families')], ['href' => route('admin.categories.index'), 'label' => trans('common.categories'), 'active' => str_starts_with($currentPath, 'admin/categories')], ['href' => route('admin.collections.index'), 'label' => trans('common.collections'), 'active' => str_starts_with($currentPath, 'admin/collections')], ['href' => route('admin.brands.index'), 'label' => trans('common.brands'), 'active' => str_starts_with($currentPath, 'admin/brands')], ]; ?>
+<?php $translator = $translator ?? null; $locale = $translator instanceof \Core\Localization\Translator ? $translator->getLocale() : (string) config('localization.default', 'en'); $basePath = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/'); $direction = in_array($locale, ['ar', 'he', 'fa', 'ur'], true) ? 'rtl' : 'ltr'; $currentPath = trim((string) request()->path(), '/'); $productsAdmin = str_starts_with($currentPath, 'admin/products') && !str_starts_with($currentPath, 'admin/products/families'); $navItems = [ ['href' => route('admin.dashboard'), 'label' => trans('common.dashboard'), 'active' => $currentPath === 'admin'], ['href' => route('admin.products.index'), 'label' => trans('common.products'), 'active' => str_starts_with($currentPath, 'admin/products') && !str_starts_with($currentPath, 'admin/products/families')], ['href' => route('admin.products.families'), 'label' => trans('products.families_title'), 'active' => str_starts_with($currentPath, 'admin/products/families')], ['href' => route('admin.categories.index'), 'label' => trans('common.categories'), 'active' => str_starts_with($currentPath, 'admin/categories')], ['href' => route('admin.collections.index'), 'label' => trans('common.collections'), 'active' => str_starts_with($currentPath, 'admin/collections')], ['href' => route('admin.brands.index'), 'label' => trans('common.brands'), 'active' => str_starts_with($currentPath, 'admin/brands')], ]; ?>
 <!DOCTYPE html>
 <html lang="<?= e($locale) ?>" dir="<?= e($direction) ?>" data-theme="light" data-base="<?= e($basePath) ?>">
 <head>
@@ -13,34 +13,62 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="<?= e(asset('frontend/design-system/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('frontend/admin/admin.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('frontend/admin/admin-refresh.css')) ?>">
 </head>
-<body class="ds-app admin-body">
+<body class="ds-app admin-body<?= $productsAdmin ? ' admin-products-page' : '' ?>"
+      data-inline-save-label="<?= e(trans('common.save')) ?>"
+      data-inline-cancel-label="<?= e(trans('common.cancel')) ?>">
+<?php
+$brandName = preg_replace('/\s+Platform$/i', '', (string) $appName) ?: (string) $appName;
+$navIcons = [
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13 13 20a2 2 0 0 1-3 0l-7-7V4h9l8 8a1 1 0 0 1 0 1Z"/><circle cx="8" cy="8" r="1.5"/></svg>',
+];
+?>
 <div class="admin-shell">
-    <aside class="admin-sidebar">
-        <div class="admin-brand"><?= e($appName) ?></div>
-        <nav class="admin-nav">
-            <?php foreach ($navItems as $item): ?>
-                <a href="<?= e($item['href']) ?>"<?= $item['active'] ? ' class="is-active" aria-current="page"' : '' ?>><?= e($item['label']) ?></a>
+    <aside class="admin-sidebar" id="admin-sidebar" data-admin-sidebar>
+        <a class="admin-brand" href="<?= e(route('admin.dashboard')) ?>" aria-label="<?= e($appName) ?>">
+            <span class="admin-brand-mark" aria-hidden="true">L</span>
+            <span class="admin-brand-copy"><strong><?= e($brandName) ?></strong><small>Platform</small></span>
+        </a>
+        <div class="admin-sidebar-label"><?= e(trans('common.workspace')) ?></div>
+        <nav class="admin-nav" aria-label="<?= e(trans('nav.menu')) ?>">
+            <?php foreach ($navItems as $navIndex => $item): ?>
+                <a href="<?= e($item['href']) ?>"<?= $item['active'] ? ' class="is-active" aria-current="page"' : '' ?>>
+                    <span class="admin-nav-icon"><?= $navIcons[$navIndex] ?? '' ?></span>
+                    <span><?= e($item['label']) ?></span>
+                </a>
             <?php endforeach; ?>
         </nav>
+        <div class="admin-sidebar-foot"><span class="admin-sidebar-status"></span><span><?= e(trans('common.products')) ?> · <?= e(trans('common.categories')) ?></span></div>
     </aside>
+    <button type="button" class="admin-sidebar-backdrop" data-admin-menu-close hidden aria-label="<?= e(trans('nav.close')) ?>"></button>
     <div class="admin-main">
         <header class="admin-topbar">
-            <h1 class="admin-title"><?= e($title ?? '') ?></h1>
+            <div class="admin-topbar-heading">
+                <button type="button" class="admin-menu-toggle" data-admin-menu-toggle aria-controls="admin-sidebar" aria-expanded="false" aria-label="<?= e(trans('nav.menu')) ?>">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+                <div><span class="admin-topbar-kicker">Lufly</span><h1 class="admin-title"><?= e($title ?? '') ?></h1></div>
+            </div>
             <div class="admin-topbar-actions">
                 <?= $view->renderFile($view->resolvePath('components.theme-switcher'), []) ?>
-                <a class="btn btn-ghost" href="<?= e(route('home')) ?>"><?= e(trans('common.view_site')) ?></a>
-                <a class="btn btn-ghost" href="<?= e(route('admin.password.edit')) ?>"><?= e(trans('common.change_password')) ?></a>
-                <form method="post" action="<?= e(url('/logout')) ?>" class="inline-form">
+                <a class="btn btn-ghost admin-topbar-link" href="<?= e(route('home')) ?>"><?= e(trans('common.view_site')) ?><span aria-hidden="true">↗</span></a>
+                <a class="btn btn-ghost admin-topbar-link admin-topbar-password" href="<?= e(route('admin.password.edit')) ?>"><?= e(trans('common.change_password')) ?></a>
+                <form method="post" action="<?= e(url('/logout')) ?>" class="inline-form admin-logout-form">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-ghost"><?= e(trans('auth.logout')) ?></button>
+                    <button type="submit" class="btn btn-ghost admin-topbar-link"><?= e(trans('auth.logout')) ?><span aria-hidden="true">→</span></button>
                 </form>
             </div>
         </header>
-        <div class="admin-content">
+        <main class="admin-content" id="admin-content">
             <?= $view->renderFile($view->resolvePath('components.alert'), []) ?>
             <?= $content ?>
-        </div>
+        </main>
     </div>
 </div>
 
@@ -192,11 +220,12 @@
             <strong><?= e(trans('common.create_product')) ?></strong>
             <button type="button" class="btn btn-sm btn-ghost" data-wizard-close aria-label="<?= e(trans('common.close')) ?>">×</button>
         </div>
+        <p class="adm-wizard-intro"><?= e(trans('products.wizard_intro')) ?></p>
         <ol class="adm-wizard-steps">
-            <li data-wizard-step-label="1" class="is-active"><?= e(trans('products.wizard_step_basics')) ?></li>
-            <li data-wizard-step-label="2"><?= e(trans('products.wizard_step_photos')) ?></li>
-            <li data-wizard-step-label="3"><?= e(trans('products.wizard_step_look')) ?></li>
-            <li data-wizard-step-label="4"><?= e(trans('products.wizard_step_publish')) ?></li>
+            <li data-wizard-step-label="1" class="is-active"><span class="adm-wizard-step-number">1</span><span class="adm-wizard-step-copy"><strong><?= e(trans('products.wizard_step_basics')) ?></strong><small><?= e(trans('products.wizard_step_basics_hint')) ?></small></span></li>
+            <li data-wizard-step-label="2"><span class="adm-wizard-step-number">2</span><span class="adm-wizard-step-copy"><strong><?= e(trans('products.wizard_step_photos')) ?></strong><small><?= e(trans('products.wizard_step_photos_hint')) ?></small></span></li>
+            <li data-wizard-step-label="3"><span class="adm-wizard-step-number">3</span><span class="adm-wizard-step-copy"><strong><?= e(trans('products.wizard_step_look')) ?></strong><small><?= e(trans('products.wizard_step_look_hint')) ?></small></span></li>
+            <li data-wizard-step-label="4"><span class="adm-wizard-step-number">4</span><span class="adm-wizard-step-copy"><strong><?= e(trans('products.wizard_step_publish')) ?></strong><small><?= e(trans('products.wizard_step_publish_hint')) ?></small></span></li>
         </ol>
         <div class="adm-wizard-body">
             <section data-wizard-panel="1">
@@ -281,5 +310,7 @@
 
 <script src="<?= e(asset('frontend/js/app.js')) ?>"></script>
 <script src="<?= e(asset('frontend/admin/admin.js')) ?>"></script>
+<script src="<?= e(asset('frontend/admin/admin-shell.js')) ?>"></script>
+<script src="<?= e(asset('frontend/admin/products-refresh.js')) ?>"></script>
 </body>
 </html>
