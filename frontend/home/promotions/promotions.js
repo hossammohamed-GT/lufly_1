@@ -16,6 +16,7 @@
     const detailTitle = root.querySelector('[data-hp-detail-title]');
     const detailDescription = root.querySelector('[data-hp-detail-description]');
     const detailLink = root.querySelector('[data-hp-detail-link]');
+    const mobileExplore = root.querySelector('[data-hp-mobile-explore]');
     const lightbox = document.querySelector('[data-hp-lightbox]');
     if (!deck || !arena || cards.length === 0) return;
 
@@ -97,6 +98,17 @@
         link.appendChild(icon);
     }
 
+    function updateLink(link, url, label) {
+        if (!link) return;
+        link.hidden = url === '';
+        if (url === '') {
+            link.removeAttribute('href');
+            return;
+        }
+        link.setAttribute('href', url);
+        setLinkContent(link, label);
+    }
+
     function updateDetail() {
         const card = cards[activeIndex()];
         if (!card) return;
@@ -106,14 +118,9 @@
         if (detailTitle) detailTitle.textContent = card.getAttribute('data-title') || '';
         if (detailDescription) detailDescription.textContent = card.getAttribute('data-description') || '';
         const url = card.getAttribute('data-url') || '';
-        if (detailLink) {
-            detailLink.hidden = url === '';
-            if (url === '') detailLink.removeAttribute('href');
-            else {
-                detailLink.setAttribute('href', url);
-                setLinkContent(detailLink, card.getAttribute('data-cta') || '');
-            }
-        }
+        const cta = card.getAttribute('data-cta') || '';
+        updateLink(detailLink, url, cta);
+        updateLink(mobileExplore, url, cta);
         dots.forEach(function (dot, index) {
             const current = index === activeIndex();
             dot.classList.toggle('is-active', current);
@@ -360,14 +367,7 @@
         setText('[data-hp-lightbox-description]', card.getAttribute('data-description'));
         const link = lightbox.querySelector('[data-hp-lightbox-link]');
         const url = card.getAttribute('data-url') || '';
-        if (link) {
-            link.hidden = url === '';
-            if (url === '') link.removeAttribute('href');
-            else {
-                link.href = url;
-                setLinkContent(link, card.getAttribute('data-cta') || '');
-            }
-        }
+        updateLink(link, url, card.getAttribute('data-cta') || '');
         lightbox.hidden = false;
         document.body.classList.add('hp-modal-open');
         const close = lightbox.querySelector('[data-hp-lightbox-close]');

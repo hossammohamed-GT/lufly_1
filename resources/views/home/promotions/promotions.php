@@ -92,6 +92,8 @@ $audio = asset('frontend/home/promotions/flip.wav');
             </div>
         </div>
 
+        <a class="hp-detail-link hp-mobile-explore" data-hp-mobile-explore href="<?= e($firstUrl) ?>" <?= $firstUrl !== '' ? external_link_attrs($firstUrl) : 'hidden' ?>><span data-hp-link-label><?= e($firstCta) ?></span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+
         <aside class="hp-index" aria-label="<?= e(trans('home_promotions.collection')) ?>">
             <p class="hp-index-title"><?= e(trans('home_promotions.collection')) ?></p>
             <nav class="hp-index-list">
