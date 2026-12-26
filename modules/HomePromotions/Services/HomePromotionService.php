@@ -72,8 +72,8 @@ class HomePromotionService
     }
 
     /**
-     * Public image cards. Only live admin images with a destination are shown;
-     * reference samples are deliberately not rendered as text-based cards.
+     * Public cards. Reference samples are used only when no admin rows exist.
+     * Once an admin row exists, only that row's newly uploaded image is used.
      */
     public function cards(string $locale): array
     {
@@ -81,31 +81,34 @@ class HomePromotionService
             return [];
         }
 
+        $hasAdminRows = false;
         try {
-            $rows = $this->rows(self::HOME_PLACEMENT, true);
+            $allRows = $this->rows(self::HOME_PLACEMENT, false);
+            // Soft-deleted admin rows still count as previous admin usage. They
+            // must not make the reference samples reappear after the last delete.
+            $hasAdminRows = $this->hasAnyRows(self::HOME_PLACEMENT);
         } catch (Throwable) {
-            return [];
+            $allRows = [];
         }
 
-        $translations = $this->translationsFor($rows);
+        $translations = $this->translationsFor($allRows);
         $cards = [];
-        foreach ($rows as $row) {
-            if (!$this->isLive($row)) {
+        foreach ($allRows as $row) {
+            if (!$this->isLive($row) || trim((string) ($row['image_path'] ?? '')) === '') {
                 continue;
             }
-            $imagePath = trim((string) ($row['image_path'] ?? ''));
-            if ($imagePath === '' || !asset_file_exists($imagePath)) {
+            $imagePath = (string) $row['image_path'];
+            if (!asset_file_exists($imagePath)) {
                 continue;
             }
             $card = $this->present($row, $translations, $locale);
-            $url = trim((string) ($card['url'] ?? ''));
-            if ($url === '') {
-                continue;
-            }
             $card['image'] = asset($imagePath);
-            $card['url'] = $url;
             $card['sample'] = false;
             $cards[] = $card;
+        }
+
+        if ($cards === [] && !$hasAdminRows && (bool) config('home-promotions.use_samples', true)) {
+            return $this->sampleCards();
         }
 
         return $cards;
@@ -188,7 +191,6 @@ class HomePromotionService
             return $item;
         }, $rows);
     }
-
     /** Backwards-compatible first-row accessor for older integrations. */
     public function adminPopup(): ?array
     {
@@ -253,6 +255,7 @@ class HomePromotionService
         }
 
         $target = $this->validatedTarget($data);
+        $translations = $this->translationsFromData($data);
         $now = date('Y-m-d H:i:s');
         $sortOrder = isset($data['sort_order']) && $data['sort_order'] !== ''
             ? (int) $data['sort_order']
@@ -282,7 +285,7 @@ class HomePromotionService
         $connection = $this->db->connection();
         $mediaId = $image['media_id'];
         try {
-            $connection->transaction(function () use ($connection, $existing, $values, $now, &$id): void {
+            $connection->transaction(function () use ($connection, $existing, $values, $translations, $now, &$id): void {
                 if ($existing !== null) {
                     $id = (int) $existing['id'];
                     $connection->table('announcements')->where('id', $id)->update($values);
@@ -290,6 +293,7 @@ class HomePromotionService
                     $values['created_at'] = $now;
                     $id = (int) $connection->insert('announcements', $values);
                 }
+                $this->syncTranslations($id, $translations);
             });
         } catch (Throwable $exception) {
             $this->cleanupNewMedia($mediaId);
@@ -358,7 +362,15 @@ class HomePromotionService
 
     public function toggleCard(int $id): void
     {
-        $this->toggleRow($id, self::HOME_PLACEMENT);
+        $row = $this->findRow($id, self::HOME_PLACEMENT);
+        if ($row === null) {
+            throw new InvalidArgumentException('The requested promotional card was not found.');
+        }
+        $next = (int) ($row['is_active'] ?? 0) === 1 ? 0 : 1;
+        $this->db->connection()->table('announcements')->where('id', $id)->update([
+            'is_active' => $next,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
     }
 
     public function togglePopup(int $id): void
@@ -368,7 +380,16 @@ class HomePromotionService
 
     public function deleteCard(int $id): void
     {
-        $this->deleteRow($id, self::HOME_PLACEMENT);
+        $row = $this->findRow($id, self::HOME_PLACEMENT);
+        if ($row === null) {
+            throw new InvalidArgumentException('The requested promotional card was not found.');
+        }
+        // Soft delete only; media and database history are preserved.
+        $this->db->connection()->table('announcements')->where('id', $id)->update([
+            'is_active' => 0,
+            'deleted_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
     }
 
     public function deletePopup(int $id): void
@@ -472,6 +493,14 @@ class HomePromotionService
             return array_merge(self::POPUP_IMAGE_DEFAULTS, (array) config('home-promotions.popup.image', []));
         }
         throw new InvalidArgumentException('Unknown image feature.');
+    }
+
+    private function hasAnyRows(string $placement): bool
+    {
+        return $this->db->connection()->selectOne(
+            'SELECT id FROM announcements WHERE placement = ? LIMIT 1',
+            [$placement],
+        ) !== null;
     }
 
     private function rows(string $placement, bool $activeOnly): array
@@ -683,6 +712,58 @@ class HomePromotionService
         }
     }
 
+    private function translationsFromData(array $data): array
+    {
+        $fallback = (string) config('localization.fallback', 'en');
+        $fallbackTitle = trim((string) ($data['message_' . $fallback] ?? $data['message_en'] ?? ''));
+        if ($fallbackTitle === '') {
+            throw new InvalidArgumentException('Enter a title in the fallback language.');
+        }
+
+        $out = [];
+        foreach ($this->translator->locales() as $locale) {
+            $title = trim((string) ($data['message_' . $locale] ?? ''));
+            $eyebrow = trim((string) ($data['eyebrow_' . $locale] ?? ''));
+            $description = trim((string) ($data['description_' . $locale] ?? ''));
+            $cta = trim((string) ($data['cta_' . $locale] ?? ''));
+            $alt = trim((string) ($data['alt_text_' . $locale] ?? ''));
+            $out[$locale] = [
+                'message' => $title !== '' ? $title : $fallbackTitle,
+                'eyebrow' => $eyebrow !== '' ? $eyebrow : null,
+                'description' => $description !== '' ? $description : null,
+                'cta_label' => $cta !== '' ? $cta : null,
+                'alt_text' => $alt !== '' ? $alt : ($title !== '' ? $title : $fallbackTitle),
+            ];
+        }
+        return $out;
+    }
+
+    private function syncTranslations(int $announcementId, array $translations): void
+    {
+        $connection = $this->db->connection();
+        foreach ($translations as $locale => $translation) {
+            $values = [
+                'message' => (string) $translation['message'],
+                'cta_label' => $translation['cta_label'],
+                'eyebrow' => $translation['eyebrow'],
+                'description' => $translation['description'],
+                'alt_text' => $translation['alt_text'],
+            ];
+            $existing = $connection->selectOne(
+                'SELECT id FROM announcement_translations WHERE announcement_id = ? AND locale = ? LIMIT 1',
+                [$announcementId, $locale],
+            );
+            if ($existing !== null) {
+                $connection->table('announcement_translations')->where('id', (int) $existing['id'])->update($values);
+                continue;
+            }
+            $connection->insert('announcement_translations', array_merge([
+                'announcement_id' => $announcementId,
+                'locale' => $locale,
+            ], $values));
+        }
+    }
+
     private function durationFromData(array $data): int
     {
         $seconds = (float) ($data['duration_seconds'] ?? 7);
@@ -755,4 +836,41 @@ class HomePromotionService
         return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on'], true);
     }
 
+    private function sampleCards(): array
+    {
+        $samples = [
+            ['Patented Technology', 'Nano-Battery Sensor Mixer', 'Wire-free touchless infrared sensor mixer engineered for precise, effortless control.'],
+            ['Minimalist Touchless', 'No Wires. Just Pure Flow.', 'Concealed wall-mounted sensing crafted for architectural hospitality suites.'],
+            ['Architectural Surfaces', 'Nine Signature PVD Finishes', 'Molecular-bonded PVD surfaces in a curated palette of lasting luxury finishes.'],
+            ['Nano-Battery Series', 'Touchless. Effortless.', 'Compact cylindrical sensor mixer with integrated side temperature control.'],
+            ['Smart Building System', 'Central Vacuum System', 'Concealed suction infrastructure for whisper-quiet rooms and zero dust recirculation.'],
+            ['Spatial Sanctuary', 'Architectural Spa Suites', 'Coordinated bathroom suites with rainfall showers and sculptural forms.'],
+        ];
+        $url = '#';
+        try {
+            $url = route('products.index');
+        } catch (Throwable) {
+            // The samples remain usable in an isolated view test.
+        }
+
+        $cards = [];
+        foreach ($samples as $index => [$eyebrow, $title, $description]) {
+            $number = $index + 1;
+            $cards[] = [
+                'id' => 'sample-' . $number,
+                'title' => $title,
+                'message' => $title,
+                'eyebrow' => $eyebrow,
+                'description' => $description,
+                'cta_label' => 'Explore',
+                'alt_text' => $title,
+                'url' => $url,
+                'image' => asset('frontend/home/promotions/samples/card-' . $number . '.jpg'),
+                'image_width' => 832,
+                'image_height' => 1248,
+                'sample' => true,
+            ];
+        }
+        return $cards;
+    }
 }

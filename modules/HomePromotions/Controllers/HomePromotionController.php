@@ -8,6 +8,7 @@ use Core\Exceptions\UploadException;
 use Core\Http\RedirectResponse;
 use Core\Http\Request;
 use Core\Http\Response;
+use Core\Localization\Translator;
 use InvalidArgumentException;
 use Modules\HomePromotions\Services\HomePromotionService;
 use Throwable;
@@ -16,6 +17,7 @@ class HomePromotionController extends Controller
 {
     public function __construct(
         private readonly HomePromotionService $promotions,
+        private readonly Translator $translator,
     ) {
     }
 
@@ -28,6 +30,9 @@ class HomePromotionController extends Controller
             'popups' => $popups,
             'popup' => $popups[0] ?? null,
             'flags' => $this->promotions->flags(),
+            'products' => $this->promotions->productOptions(),
+            'locales' => $this->translator->locales(),
+            'localeNames' => $this->translator->supported(),
         ]);
     }
 
@@ -48,6 +53,8 @@ class HomePromotionController extends Controller
 
     public function storeCard(Request $request): RedirectResponse
     {
+        // Let ValidationException reach the framework handler so field errors
+        // and old input are preserved instead of becoming a generic DB error.
         $data = $this->validatedCardData($request);
         try {
             $this->promotions->saveCard(null, $data, $request->file('image'), auth()->id());
@@ -139,7 +146,7 @@ class HomePromotionController extends Controller
 
     private function savePopupRequest(Request $request, ?int $id): RedirectResponse
     {
-        $data = $this->validatedCardData($request);
+        $data = $this->validatedPopupData($request);
         try {
             $this->promotions->savePopup($id, $data, $request->file('image'), auth()->id());
         } catch (InvalidArgumentException|UploadException $exception) {
@@ -207,6 +214,9 @@ class HomePromotionController extends Controller
         return $this->view('homepromotions::Admin.card_form', [
             'title' => $card === null ? trans('home_promotions.add_card') : trans('home_promotions.edit_card'),
             'card' => $card,
+            'products' => $this->promotions->productOptions(),
+            'locales' => $this->translator->locales(),
+            'localeNames' => $this->translator->supported(),
         ]);
     }
 
@@ -237,7 +247,28 @@ class HomePromotionController extends Controller
 
     private function validatedCardData(Request $request): array
     {
-        // Image-only promotions need a destination, not translated copy.
+        $rules = [
+            'target_type' => 'required|in:url,product',
+            'link_url' => 'nullable|string|max:255',
+            'product_id' => 'nullable|integer',
+            'is_active' => 'nullable|in:0,1',
+            'sort_order' => 'nullable|integer',
+            'delay_seconds' => 'nullable|numeric',
+            'duration_seconds' => 'nullable|numeric',
+        ];
+        foreach ($this->translator->locales() as $locale) {
+            $required = $locale === 'en' ? 'required' : 'nullable';
+            $rules['message_' . $locale] = $required . '|string|max:500';
+            $rules['eyebrow_' . $locale] = 'nullable|string|max:150';
+            $rules['description_' . $locale] = 'nullable|string|max:5000';
+            $rules['cta_' . $locale] = 'nullable|string|max:150';
+            $rules['alt_text_' . $locale] = 'nullable|string|max:255';
+        }
+        return $request->validate($rules);
+    }
+
+    private function validatedPopupData(Request $request): array
+    {
         return $request->validate([
             'target_type' => 'required|in:url',
             'link_url' => 'required|string|max:255',

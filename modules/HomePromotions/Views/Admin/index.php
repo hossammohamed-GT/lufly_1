@@ -37,7 +37,8 @@ $toggle = static fn (string $flag, bool $value, string $label): string => '<form
                 <thead>
                     <tr>
                         <th><?= e(trans('common.image')) ?></th>
-                        <th><?= e(trans('home_promotions.link_url')) ?></th>
+                        <th><?= e(trans('home_promotions.title')) ?></th>
+                        <th><?= e(trans('home_promotions.target_type')) ?></th>
                         <th><?= e(trans('common.status')) ?></th>
                         <th><?= e(trans('home_promotions.sort_order')) ?></th>
                         <th><?= e(trans('common.actions')) ?></th>
@@ -45,10 +46,7 @@ $toggle = static fn (string $flag, bool $value, string $label): string => '<form
                 </thead>
                 <tbody>
                 <?php foreach ($cards as $card): ?>
-                    <?php
-                    $image = trim((string) ($card['image_path'] ?? ''));
-                    $url = trim((string) ($card['url'] ?? $card['link_url'] ?? ''));
-                    ?>
+                    <?php $image = trim((string) ($card['image_path'] ?? '')); ?>
                     <tr>
                         <td>
                             <?php if ($image !== '' && asset_file_exists($image)): ?>
@@ -57,7 +55,14 @@ $toggle = static fn (string $flag, bool $value, string $label): string => '<form
                                 <span class="hp-admin-empty-dash">—</span>
                             <?php endif; ?>
                         </td>
-                        <td><span class="hp-admin-target"><?= e($url !== '' ? $url : '—') ?></span></td>
+                        <td><strong class="hp-admin-card-title"><?= e((string) ($card['title'] ?? '')) ?></strong></td>
+                        <td>
+                            <?php if (($card['target_type'] ?? 'url') === 'product'): ?>
+                                <span class="hp-admin-target"><?= e(trans('home_promotions.target_product')) ?> #<?= (int) ($card['target_id'] ?? 0) ?></span>
+                            <?php else: ?>
+                                <span class="hp-admin-target"><?= e((string) ($card['link_url'] ?? '—')) ?></span>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <form method="post" action="<?= e(route('admin.home-promotions.cards.toggle', ['id' => $card['id']])) ?>" class="inline-form">
                                 <?= csrf_field() ?>
@@ -77,7 +82,7 @@ $toggle = static fn (string $flag, bool $value, string $label): string => '<form
                     </tr>
                 <?php endforeach; ?>
                 <?php if ($cards === []): ?>
-                    <tr><td colspan="5" class="cell-empty"><div class="hp-admin-empty"><strong><?= e(trans('home_promotions.no_cards')) ?></strong><span><?= e(trans('home_promotions.home_section_hint')) ?></span></div></td></tr>
+                    <tr><td colspan="6" class="cell-empty"><div class="hp-admin-empty"><strong><?= e(trans('home_promotions.no_cards')) ?></strong><span><?= e(trans('home_promotions.home_section_hint')) ?></span></div></td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
