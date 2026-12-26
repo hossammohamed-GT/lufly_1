@@ -12,7 +12,6 @@
     let expanded = false;
     let pointerInside = false;
     let focusInside = false;
-    let hideRequested = false;
     let showTimer = null;
     let hideTimer = null;
 
@@ -77,7 +76,10 @@
     }
 
     function openBanner() {
-        if (closed || !visible || expanded) return;
+        if (closed || !visible) return;
+        // Hovering or focusing pauses the visible-time countdown.
+        clearHideTimer();
+        if (expanded) return;
         expanded = true;
         root.classList.add('is-expanded');
         setBannerState(true);
@@ -88,11 +90,13 @@
         expanded = false;
         root.classList.remove('is-expanded');
         setBannerState(false);
-        if (hideRequested && visible) {
-            hideRequested = false;
-            clearHideTimer();
-            hideTimer = window.setTimeout(hide, 320);
-        }
+    }
+
+    function restartVisibleTimer() {
+        if (closed || !visible || expanded || pointerInside || focusInside) return;
+        clearHideTimer();
+        // Leaving the widget starts the full visible duration again.
+        hideTimer = window.setTimeout(hide, visibleDuration);
     }
 
     function scheduleShow(delay) {
@@ -110,27 +114,27 @@
         }
         visible = true;
         expanded = false;
-        hideRequested = false;
         root.classList.remove('is-expanded');
         setBannerState(false);
         root.hidden = false;
         window.requestAnimationFrame(function () {
             if (!closed && visible) root.classList.add('is-visible');
         });
-        clearHideTimer();
-        hideTimer = window.setTimeout(hide, visibleDuration);
+        if (!pointerInside && !focusInside) restartVisibleTimer();
     }
 
     function hide() {
         hideTimer = null;
         if (closed || !visible) return;
-        // Keep an open banner readable; hide it after the visitor leaves.
-        if (expanded) {
-            hideRequested = true;
+        if (expanded || pointerInside || focusInside) {
+            // The countdown is paused; leaving the widget will restart it.
+            if (!pointerInside && !focusInside) {
+                closeBanner();
+                restartVisibleTimer();
+            }
             return;
         }
         visible = false;
-        hideRequested = false;
         root.classList.remove('is-visible', 'is-expanded');
         setBannerState(false);
         root.hidden = true;
@@ -151,14 +155,22 @@
         removeRoot();
     }
 
-    function enterBanner() {
+    function enterWidget() {
         pointerInside = true;
+        if (visible) clearHideTimer();
+    }
+
+    function enterBanner() {
+        enterWidget();
         if (visible) openBanner();
     }
 
     function leaveBanner() {
         pointerInside = false;
-        if (!focusInside) closeBanner();
+        if (!focusInside) {
+            closeBanner();
+            restartVisibleTimer();
+        }
     }
 
     setBannerState(false);
@@ -171,7 +183,9 @@
 
     const closeButton = root.querySelector('[data-hotline-close]');
     if (closeButton) closeButton.addEventListener('click', dismiss);
+    // The trigger opens the banner; the root also pauses the timer over the close control.
     if (trigger) trigger.addEventListener('mouseenter', enterBanner);
+    root.addEventListener('mouseenter', enterWidget);
     root.addEventListener('mouseleave', leaveBanner);
     root.addEventListener('focusin', function () {
         focusInside = true;
@@ -180,7 +194,10 @@
     root.addEventListener('focusout', function () {
         window.setTimeout(function () {
             focusInside = root.contains(document.activeElement);
-            if (!focusInside && !pointerInside) closeBanner();
+            if (!focusInside && !pointerInside) {
+                closeBanner();
+                restartVisibleTimer();
+            }
         }, 0);
     });
 
@@ -192,7 +209,7 @@
         if (closed) return;
         clearTimers();
         if (visible) {
-            hideTimer = window.setTimeout(hide, visibleDuration);
+            if (!pointerInside && !focusInside) restartVisibleTimer();
         } else {
             scheduleShow(initialDelay);
         }
@@ -203,7 +220,7 @@
         if (closed) return;
         clearTimers();
         if (visible) {
-            hideTimer = window.setTimeout(hide, visibleDuration);
+            if (!pointerInside && !focusInside) restartVisibleTimer();
         } else {
             scheduleShow(initialDelay);
         }

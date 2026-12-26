@@ -19,9 +19,20 @@ if ($phoneHref === '') {
 
 $view->pushStyle('frontend/components/hotline/hotline.css');
 $view->pushScript('frontend/components/hotline/hotline.js');
-$initialDelay = max(0, (int) config('hotline.initial_delay_ms', 10000));
-$visibleDuration = max(1000, (int) config('hotline.visible_duration_ms', 10000));
-$repeatDelay = max(1000, (int) config('hotline.repeat_delay_ms', 30000));
+$timing = static function (string $key, int $fallback, int $minimum): int {
+    try {
+        $value = setting($key, $fallback);
+    } catch (\Throwable) {
+        $value = $fallback;
+    }
+    if (!is_numeric($value)) {
+        $value = $fallback;
+    }
+    return max($minimum, (int) $value);
+};
+$initialDelay = $timing('hotline_initial_delay_ms', (int) config('hotline.initial_delay_ms', 10000), 0);
+$visibleDuration = $timing('hotline_visible_duration_ms', (int) config('hotline.visible_duration_ms', 10000), 1000);
+$repeatDelay = $timing('hotline_repeat_delay_ms', (int) config('hotline.repeat_delay_ms', 30000), 1000);
 $label = trans('contact.hotline_title');
 $message = trans('contact.title');
 $description = trans('contact.hotline_desc');
