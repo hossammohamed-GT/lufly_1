@@ -8,19 +8,11 @@
     const arena = root.querySelector('[data-hp-deck-arena]');
     const cards = Array.prototype.slice.call(root.querySelectorAll('[data-hp-card]'));
     const dots = Array.prototype.slice.call(root.querySelectorAll('[data-hp-dot]'));
-    const indexItems = Array.prototype.slice.call(root.querySelectorAll('[data-hp-index]'));
     const previous = root.querySelector('[data-hp-prev]');
     const next = root.querySelector('[data-hp-next]');
-    const detailNumber = root.querySelector('[data-hp-detail-number]');
-    const detailEyebrow = root.querySelector('[data-hp-detail-eyebrow]');
-    const detailTitle = root.querySelector('[data-hp-detail-title]');
-    const detailDescription = root.querySelector('[data-hp-detail-description]');
-    const detailLink = root.querySelector('[data-hp-detail-link]');
-    const lightbox = document.querySelector('[data-hp-lightbox]');
     if (!deck || !arena || cards.length === 0) return;
 
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const audioSource = root.getAttribute('data-card-audio') || '';
     const slots = [
         { x: 20, y: 4, z: 0, rz: 0.8, ry: -3.2, s: 1, brightness: 1, opacity: 1 },
         { x: 4, y: -4, z: -44, rz: -1.6, ry: -4.4, s: 0.972, brightness: 0.94, opacity: 1 },
@@ -30,19 +22,15 @@
         { x: -60, y: -36, z: -220, rz: -11.2, ry: -9.2, s: 0.86, brightness: 0.64, opacity: 0.86 }
     ];
     const dwellDuration = 4200;
-    let order = cards.map(function (_, index) { return index; });
+    const order = cards.map(function (_, index) { return index; });
     let sectionActive = false;
     let hovering = false;
     let focusWithin = false;
     let dragging = null;
     let animating = false;
-    const autoplayEnabled = !reducedMotion;
     let dwellElapsed = 0;
     let lastTick = performance.now();
     let rafId = null;
-    let lastFocus = null;
-    let audioPool = [];
-    let audioCursor = 0;
     let hoverX = 0;
     let hoverY = 0;
     let currentHoverX = 0;
@@ -56,7 +44,7 @@
     }
 
     function isSectionInView() {
-        if (!sectionActive || document.hidden || (lightbox && !lightbox.hidden)) return false;
+        if (!sectionActive || document.hidden) return false;
         const rect = root.getBoundingClientRect();
         const width = window.innerWidth || document.documentElement.clientWidth;
         const height = window.innerHeight || document.documentElement.clientHeight;
@@ -67,32 +55,13 @@
         return order[0];
     }
 
-    function updateDetail() {
-        const card = cards[activeIndex()];
-        if (!card) return;
-        const number = String(activeIndex() + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
-        if (detailNumber) detailNumber.textContent = number;
-        if (detailEyebrow) detailEyebrow.textContent = card.getAttribute('data-eyebrow') || '';
-        if (detailTitle) detailTitle.textContent = card.getAttribute('data-title') || '';
-        if (detailDescription) detailDescription.textContent = card.getAttribute('data-description') || '';
-        const url = card.getAttribute('data-url') || '';
-        if (detailLink) {
-            detailLink.hidden = url === '';
-            if (url === '') detailLink.removeAttribute('href');
-            else {
-                detailLink.setAttribute('href', url);
-                detailLink.textContent = (card.getAttribute('data-cta') || '') + ' →';
-            }
-        }
+    function updateDots() {
         dots.forEach(function (dot, index) {
             const current = index === activeIndex();
             dot.classList.toggle('is-active', current);
             dot.setAttribute('aria-current', current ? 'true' : 'false');
             const fill = dot.querySelector('span');
             if (fill && !current) fill.style.width = '0%';
-        });
-        indexItems.forEach(function (item, index) {
-            item.classList.toggle('is-active', index === activeIndex());
         });
     }
 
@@ -129,7 +98,7 @@
             const card = cards[cardIndex];
             if (card) applySlot(card, slotIndex, instant);
         });
-        updateDetail();
+        updateDots();
     }
 
     function easeInOutSine(value) {
@@ -173,28 +142,6 @@
         return Object.assign({ slot: slotIndex }, slots[slotIndex]);
     }
 
-    function playCardSound() {
-        // Sound is optional and is never started while the section is off screen.
-        if (!audioSource || !isSectionInView() || typeof window.Audio !== 'function') return;
-        if (audioPool.length === 0) {
-            audioPool = [0, 1, 2].map(function () {
-                const audio = new window.Audio(audioSource);
-                audio.preload = 'auto';
-                audio.volume = 0.7;
-                return audio;
-            });
-        }
-        const audio = audioPool[audioCursor % audioPool.length];
-        audioCursor += 1;
-        try {
-            audio.currentTime = 0;
-            const promise = audio.play();
-            if (promise && typeof promise.catch === 'function') promise.catch(function () {});
-        } catch (error) {
-            // Navigation remains available when browser audio policy rejects playback.
-        }
-    }
-
     function finishMove() {
         animating = false;
         layoutDeck(false);
@@ -215,8 +162,7 @@
         order.forEach(function (cardIndex, slotIndex) {
             if (cardIndex !== movedIndex) applySlot(cards[cardIndex], slotIndex, false);
         });
-        updateDetail();
-        playCardSound();
+        updateDots();
         animateCard(movedCard, oldPose, end, direction, 720, function () {
             applySlot(movedCard, newSlot, true);
             finishMove();
@@ -236,8 +182,7 @@
         order.forEach(function (cardIndex, slotIndex) {
             if (cardIndex !== target) applySlot(cards[cardIndex], slotIndex, false);
         });
-        updateDetail();
-        playCardSound();
+        updateDots();
         animateCard(card, oldPose, Object.assign({ slot: 0 }, slots[0]), -1, 680, function () {
             applySlot(card, 0, true);
             finishMove();
@@ -245,7 +190,7 @@
     }
 
     function canAutoPlay() {
-        return isSectionInView() && autoplayEnabled && !hovering && !focusWithin && !dragging && !animating && order.length > 1;
+        return isSectionInView() && !reducedMotion && !hovering && !focusWithin && !dragging && !animating && order.length > 1;
     }
 
     function tick(now) {
@@ -287,56 +232,7 @@
         clearAnimationFrame();
     }
 
-    function openLightbox(index) {
-        if (!lightbox) return;
-        const card = cards[index];
-        if (!card) return;
-        lastFocus = document.activeElement;
-        const image = card.querySelector('.hp-card-poster');
-        const lightboxImage = lightbox.querySelector('[data-hp-lightbox-image]');
-        if (lightboxImage && image) {
-            lightboxImage.src = image.currentSrc || image.src;
-            lightboxImage.alt = image.alt;
-        }
-        const setText = function (selector, value) {
-            const element = lightbox.querySelector(selector);
-            if (element) element.textContent = value || '';
-        };
-        setText('[data-hp-lightbox-eyebrow]', card.getAttribute('data-eyebrow'));
-        setText('[data-hp-lightbox-title]', card.getAttribute('data-title'));
-        setText('[data-hp-lightbox-description]', card.getAttribute('data-description'));
-        const link = lightbox.querySelector('[data-hp-lightbox-link]');
-        const url = card.getAttribute('data-url') || '';
-        if (link) {
-            link.hidden = url === '';
-            if (url === '') link.removeAttribute('href');
-            else {
-                link.href = url;
-                link.textContent = (card.getAttribute('data-cta') || '') + ' →';
-            }
-        }
-        lightbox.hidden = false;
-        document.body.classList.add('hp-modal-open');
-        const close = lightbox.querySelector('[data-hp-lightbox-close]');
-        if (close) close.focus();
-        dwellElapsed = 0;
-    }
-
-    function closeLightbox() {
-        if (!lightbox || lightbox.hidden) return;
-        lightbox.hidden = true;
-        document.body.classList.remove('hp-modal-open');
-        if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
-        lastTick = performance.now();
-    }
-
     cards.forEach(function (card, index) {
-        const expand = card.querySelector('[data-hp-expand]');
-        if (expand) expand.addEventListener('click', function (event) {
-            event.stopPropagation();
-            if (!isSectionInView()) return;
-            openLightbox(index);
-        });
         let pointerId = null;
         let startX = 0;
         let startY = 0;
@@ -344,8 +240,16 @@
         let dy = 0;
         let startedAt = 0;
         let originSlot = 0;
+        let suppressClick = false;
+
+        card.addEventListener('click', function (event) {
+            if (!suppressClick) return;
+            event.preventDefault();
+            event.stopPropagation();
+            suppressClick = false;
+        });
         card.addEventListener('pointerdown', function (event) {
-            if (event.target.closest('[data-hp-expand]') || animating || !isSectionInView()) return;
+            if (animating || !isSectionInView()) return;
             if (event.button !== undefined && event.button !== 0) return;
             pointerId = event.pointerId;
             startX = event.clientX;
@@ -378,6 +282,10 @@
             const elapsed = Math.max(1, performance.now() - startedAt);
             const distance = Math.hypot(dx, dy);
             const velocity = distance / elapsed;
+            if (distance > 8) {
+                suppressClick = true;
+                window.setTimeout(function () { suppressClick = false; }, 300);
+            }
             if (originSlot !== 0) {
                 bringToFront(index);
                 return;
@@ -393,12 +301,6 @@
         dot.addEventListener('click', function () {
             if (!isSectionInView()) return;
             bringToFront(Number(dot.getAttribute('data-index')) || 0);
-        });
-    });
-    indexItems.forEach(function (item) {
-        item.addEventListener('click', function () {
-            if (!isSectionInView()) return;
-            bringToFront(Number(item.getAttribute('data-hp-index')) || 0);
         });
     });
     if (previous) previous.addEventListener('click', function () { move(-1); });
@@ -436,29 +338,13 @@
         lastTick = performance.now();
     });
     root.addEventListener('keydown', function (event) {
-        if (lightbox && !lightbox.hidden) return;
         if (event.key === 'ArrowRight') { event.preventDefault(); move(1); }
         if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1); }
-    });
-    document.addEventListener('keydown', function (event) {
-        if (!lightbox || lightbox.hidden) return;
-        if (event.key === 'Escape') { event.preventDefault(); closeLightbox(); }
-        if (event.key === 'Tab') {
-            const focusable = lightbox.querySelectorAll('button, a[href]');
-            if (focusable.length === 0) return;
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-        }
-    });
-    lightbox && lightbox.querySelectorAll('[data-hp-lightbox-close]').forEach(function (button) {
-        button.addEventListener('click', closeLightbox);
     });
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) stopLoop(); else { lastTick = performance.now(); startLoop(); }
     });
-    window.addEventListener('pagehide', function () { sectionActive = false; root.setAttribute('data-section-active', 'false'); stopLoop(); closeLightbox(); });
+    window.addEventListener('pagehide', function () { sectionActive = false; root.setAttribute('data-section-active', 'false'); stopLoop(); });
     window.addEventListener('pageshow', function () { if (sectionActive) startLoop(); });
     window.addEventListener('resize', function () { layoutDeck(true); }, { passive: true });
 

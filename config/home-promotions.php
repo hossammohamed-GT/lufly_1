@@ -1,9 +1,6 @@
 <?php declare(strict_types=1);
 
 return [
-    // Reference assets are local samples only. Admin-uploaded rows replace them.
-    'use_samples' => true,
-
     'home' => [
         'enabled' => true,
         'section_visible' => true,

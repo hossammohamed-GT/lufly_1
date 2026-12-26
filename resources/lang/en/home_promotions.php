@@ -6,9 +6,11 @@ return [
     'add_card' => 'Add promotional card',
     'edit_card' => 'Edit promotional card',
     'home_section' => 'Home promotional cards',
-    'home_section_hint' => 'Every active admin card appears here. Sample reference cards are shown only before any admin card has been added.',
+    'home_section_hint' => 'Every active admin image appears here. Add one or more images with their own links; no sample text cards are shown.',
+
     'popup_section' => 'Independent delayed popup',
-    'popup_section_hint' => 'This popup is separate from the Home card section and uses its own image and switch.',
+    'popup_section_hint' => 'Add one or more popup images with individual links. One available image is selected at random on each page load.',
+
     'feature_enabled' => 'Home card feature',
     'section_visible' => 'Show the whole Home section',
     'popup_enabled' => 'Delayed popup feature',
@@ -38,12 +40,14 @@ return [
     'target_product' => 'Product',
     'link_url' => 'Custom link URL',
     'product_id' => 'Product',
-    'link_hint' => 'Use an HTTP/HTTPS, mailto, relative, or anchor link. For a product destination, choose the product instead.',
+    'link_hint' => 'Use an HTTP/HTTPS, mailto, relative, or anchor link. Each image opens its own link.',
+
     'status' => 'Card status',
     'sort_order' => 'Sort order',
     'delay_seconds' => 'Delay before showing (seconds)',
     'duration_seconds' => 'Visible duration (seconds)',
-    'timing_hint' => 'Delay must be 2–3 seconds. Choose a visible duration from 1 to 60 seconds (default: 7). Hovering pauses the countdown; the checkmark closes only and does not remember the visitor.',
+    'timing_hint' => 'Delay must be 2–3 seconds. Choose a visible duration from 1 to 60 seconds (default: 7). Hovering pauses the timer; the close button or Escape closes the popup without remembering the visitor.',
+
     'previous' => 'Previous card',
     'next' => 'Next card',
     'flip' => 'Flip card',

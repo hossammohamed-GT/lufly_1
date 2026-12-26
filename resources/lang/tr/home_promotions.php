@@ -6,9 +6,11 @@ return [
     'add_card' => 'Promosyon kartı ekle',
     'edit_card' => 'Promosyon kartını düzenle',
     'home_section' => 'Ana sayfa promosyon kartları',
-    'home_section_hint' => 'Buradaki her etkin yönetici kartı burada görünür. Referans örnek kartlar yalnızca yönetici kartı eklenmemişken gösterilir.',
+    'home_section_hint' => 'Burada her etkin yönetici resmi görünür. Kendi bağlantılarıyla bir veya birden fazla resim ekleyin; örnek metin kartları gösterilmez.',
+
     'popup_section' => 'Bağımsız gecikmeli pencere',
-    'popup_section_hint' => 'Bu pencere ana sayfa kart bölümünden bağımsızdır; kendi resmi ve anahtarı vardır.',
+    'popup_section_hint' => 'Pencereye kendi bağlantılarıyla bir veya birden fazla resim ekleyin. Sayfa her yüklendiğinde mevcut resimlerden biri rastgele seçilir.',
+
     'feature_enabled' => 'Ana sayfa kart özelliği',
     'section_visible' => 'Tüm bölümü göster',
     'popup_enabled' => 'Gecikmeli pencere özelliği',
@@ -38,12 +40,14 @@ return [
     'target_product' => 'Ürün',
     'link_url' => 'Özel bağlantı URL’si',
     'product_id' => 'Ürün',
-    'link_hint' => 'HTTP/HTTPS, mailto, göreli veya bağlayıcı bağlantı kullanın. Ürün hedefi için ürün seçin.',
+    'link_hint' => 'HTTP/HTTPS, mailto, göreli veya bağlayıcı bağlantı kullanın. Her resim kendi bağlantısını açar.',
+
     'status' => 'Durum',
     'sort_order' => 'Sıralama',
     'delay_seconds' => 'Gösterim gecikmesi (saniye)',
     'duration_seconds' => 'Görünür süre (saniye)',
-    'timing_hint' => 'Gecikme 2–3 saniye olmalı. Görünür süre 1–60 saniye arasından seçilir (varsayılan: 7). Üzerine gelmek sayacı duraklatır; onay işareti yalnızca kapatır ve ziyaretçiyi hatırlamaz.',
+    'timing_hint' => 'Gecikme 2–3 saniye olmalı. Görünür süre 1–60 saniye arasından seçilir (varsayılan: 7). Üzerine gelmek zamanlayıcıyı duraklatır; Kapat düğmesi veya Escape pencereyi yalnızca kapatır.',
+
     'previous' => 'Önceki kart',
     'next' => 'Sonraki kart',
     'flip' => 'Kartı çevir',

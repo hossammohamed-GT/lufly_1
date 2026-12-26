@@ -6,9 +6,11 @@ return [
     'add_card' => 'Přidat propagační kartu',
     'edit_card' => 'Upravit propagační kartu',
     'home_section' => 'Propagační karty domovské stránky',
-    'home_section_hint' => 'Zde se zobrazí každá aktivní kartá správce. Referenční ukázkové karty se zobrazí pouze před přidáním první karty správce.',
+    'home_section_hint' => 'Zde se zobrazí každý aktivní obrázek správce. Přidejte jeden nebo více obrázků s vlastními odkazy; ukázkové textové karty se nezobrazují.',
+
     'popup_section' => 'Samostatné zpožděné okno',
-    'popup_section_hint' => 'Toto okno je samostatné od sekce karet domovské stránky a má vlastní obrázek a přepínač.',
+    'popup_section_hint' => 'Přidejte jeden nebo více obrázků do okna s vlastními odkazy. Při každém načtení stránky se náhodně vybere jeden dostupný obrázek.',
+
     'feature_enabled' => 'Funkce karet domovské stránky',
     'section_visible' => 'Zobrazit celou sekci',
     'popup_enabled' => 'Funkce zpožděného okna',
@@ -38,12 +40,14 @@ return [
     'target_product' => 'Produkt',
     'link_url' => 'URL vlastního odkazu',
     'product_id' => 'Produkt',
-    'link_hint' => 'Použijte odkaz HTTP/HTTPS, mailto, relativní nebo kotvu. Pro cíl produktu vyberte produkt.',
+    'link_hint' => 'Použijte odkaz HTTP/HTTPS, mailto, relativní nebo kotvu. Každý obrázek otevře vlastní odkaz.',
+
     'status' => 'Stav',
     'sort_order' => 'Pořadí',
     'delay_seconds' => 'Zpoždění zobrazení (sekundy)',
     'duration_seconds' => 'Doba zobrazení (sekundy)',
-    'timing_hint' => 'Zpoždění musí být 2–3 sekundy. Doba zobrazení lze zvolit od 1 do 60 sekund (výchozí: 7). Najetí myší pozastaví odpočet; zaškrtnutí pouze zavře okno a neuchovává rozhodnutí návštěvníka.',
+    'timing_hint' => 'Zpoždění musí být 2–3 sekundy. Doba zobrazení lze zvolit od 1 do 60 sekund (výchozí: 7). Najetí myší pozastaví časovač; tlačítko Zavřít nebo Escape okno pouze zavře.',
+
     'previous' => 'Předchozí karta',
     'next' => 'Další karta',
     'flip' => 'Překlopit kartu',

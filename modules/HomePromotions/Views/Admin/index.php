@@ -2,6 +2,7 @@
 $flags = $flags ?? ['home_enabled' => false, 'section_visible' => false, 'popup_enabled' => false];
 $cards = $cards ?? [];
 $popup = $popup ?? null;
+$popups = $popups ?? ($popup !== null ? [$popup] : []);
 $toggle = static fn (string $flag, bool $value, string $label): string => '<form method="post" action="' . e(route('admin.home-promotions.toggles')) . '" class="inline-form hp-admin-toggle-form">'
     . csrf_field()
     . '<input type="hidden" name="flag" value="' . e($flag) . '">'
@@ -10,8 +11,6 @@ $toggle = static fn (string $flag, bool $value, string $label): string => '<form
     . '<span>' . e(trans($value ? 'home_promotions.on' : 'home_promotions.off')) . '</span>'
     . '</button>'
     . '</form>';
-$popupDuration = (int) ($popup['duration_ms'] ?? config('home-promotions.popup.duration_ms', 7000));
-$popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_ms', 2500));
 ?>
 <div class="hp-admin-page">
     <section class="hp-admin-panel hp-admin-section-panel" id="home-section" aria-labelledby="home-promotions-heading">
@@ -38,8 +37,7 @@ $popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_m
                 <thead>
                     <tr>
                         <th><?= e(trans('common.image')) ?></th>
-                        <th><?= e(trans('home_promotions.title')) ?></th>
-                        <th><?= e(trans('home_promotions.target_type')) ?></th>
+                        <th><?= e(trans('home_promotions.link_url')) ?></th>
                         <th><?= e(trans('common.status')) ?></th>
                         <th><?= e(trans('home_promotions.sort_order')) ?></th>
                         <th><?= e(trans('common.actions')) ?></th>
@@ -47,7 +45,10 @@ $popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_m
                 </thead>
                 <tbody>
                 <?php foreach ($cards as $card): ?>
-                    <?php $image = trim((string) ($card['image_path'] ?? '')); ?>
+                    <?php
+                    $image = trim((string) ($card['image_path'] ?? ''));
+                    $url = trim((string) ($card['url'] ?? $card['link_url'] ?? ''));
+                    ?>
                     <tr>
                         <td>
                             <?php if ($image !== '' && asset_file_exists($image)): ?>
@@ -56,14 +57,7 @@ $popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_m
                                 <span class="hp-admin-empty-dash">—</span>
                             <?php endif; ?>
                         </td>
-                        <td><strong class="hp-admin-card-title"><?= e((string) ($card['title'] ?? '')) ?></strong></td>
-                        <td>
-                            <?php if (($card['target_type'] ?? 'url') === 'product'): ?>
-                                <span class="hp-admin-target"><?= e(trans('home_promotions.target_product')) ?> #<?= (int) ($card['target_id'] ?? 0) ?></span>
-                            <?php else: ?>
-                                <span class="hp-admin-target"><?= e((string) ($card['link_url'] ?? '—')) ?></span>
-                            <?php endif; ?>
-                        </td>
+                        <td><span class="hp-admin-target"><?= e($url !== '' ? $url : '—') ?></span></td>
                         <td>
                             <form method="post" action="<?= e(route('admin.home-promotions.cards.toggle', ['id' => $card['id']])) ?>" class="inline-form">
                                 <?= csrf_field() ?>
@@ -83,7 +77,7 @@ $popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_m
                     </tr>
                 <?php endforeach; ?>
                 <?php if ($cards === []): ?>
-                    <tr><td colspan="6" class="cell-empty"><div class="hp-admin-empty"><strong><?= e(trans('home_promotions.no_cards')) ?></strong><span><?= e(trans('home_promotions.home_section_hint')) ?></span></div></td></tr>
+                    <tr><td colspan="5" class="cell-empty"><div class="hp-admin-empty"><strong><?= e(trans('home_promotions.no_cards')) ?></strong><span><?= e(trans('home_promotions.home_section_hint')) ?></span></div></td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
@@ -102,33 +96,61 @@ $popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_m
             </div>
             <div class="hp-admin-panel-actions">
                 <?= $toggle('popup_enabled', (bool) ($flags['popup_enabled'] ?? false), trans('home_promotions.popup_enabled')) ?>
-                <a class="btn btn-secondary" href="<?= e(route('admin.home-promotions.popup.edit')) ?>"><?= e($popup === null ? trans('home_promotions.create_popup') : trans('home_promotions.edit_popup')) ?></a>
+                <a class="btn btn-secondary" href="<?= e(route('admin.home-promotions.popup.create')) ?>"><?= e(trans('home_promotions.create_popup')) ?></a>
             </div>
         </div>
 
-        <?php if ($popup !== null): ?>
-            <?php $popupImage = trim((string) ($popup['image_path'] ?? '')); ?>
-            <div class="hp-admin-popup-summary">
-                <div class="hp-admin-popup-preview">
-                    <?php if ($popupImage !== '' && asset_file_exists($popupImage)): ?>
-                        <img src="<?= e(asset($popupImage)) ?>" alt="" width="192" height="108">
-                    <?php else: ?><span><?= e(trans('home_promotions.landscape')) ?></span><?php endif; ?>
-                </div>
-                <div class="hp-admin-popup-copy">
-                    <span class="hp-admin-status is-active"><?= e(trans('common.active')) ?></span>
-                    <h4><?= e((string) ($popup['title'] ?? '')) ?></h4>
-                    <p><?= e((string) ($popup['description'] ?? '')) ?></p>
-                </div>
-                <div class="hp-admin-popup-meta">
-                    <div><span><?= e(trans('home_promotions.delay_seconds')) ?></span><strong><?= e((string) ($popupDelay / 1000)) ?> s</strong></div>
-                    <div><span><?= e(trans('home_promotions.duration_seconds')) ?></span><strong><?= e((string) ($popupDuration / 1000)) ?> s</strong></div>
-                </div>
+        <?php if ($popups !== []): ?>
+            <div class="hp-admin-table-wrap">
+                <table class="table hp-admin-table">
+                    <thead>
+                        <tr>
+                            <th><?= e(trans('common.image')) ?></th>
+                            <th><?= e(trans('home_promotions.link_url')) ?></th>
+                            <th><?= e(trans('common.status')) ?></th>
+                            <th><?= e(trans('common.actions')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($popups as $item): ?>
+                        <?php
+                        $image = trim((string) ($item['image_path'] ?? ''));
+                        $url = trim((string) ($item['url'] ?? $item['link_url'] ?? ''));
+                        ?>
+                        <tr>
+                            <td>
+                                <?php if ($image !== '' && asset_file_exists($image)): ?>
+                                    <img src="<?= e(asset($image)) ?>" alt="" width="192" height="108" style="object-fit:cover;border-radius:8px;max-width:100%">
+                                <?php else: ?>
+                                    <span class="hp-admin-empty-dash">—</span>
+                                <?php endif; ?>
+                            </td>
+                            <td><span class="hp-admin-target"><?= e($url !== '' ? $url : '—') ?></span></td>
+                            <td>
+                                <form method="post" action="<?= e(route('admin.home-promotions.popup.toggle', ['id' => $item['id']])) ?>" class="inline-form">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="hp-admin-status <?= (int) ($item['is_active'] ?? 0) === 1 ? 'is-active' : '' ?>">
+                                        <?= (int) ($item['is_active'] ?? 0) === 1 ? e(trans('common.active')) : e(trans('common.inactive')) ?>
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="row-actions">
+                                <a class="btn btn-sm btn-secondary" href="<?= e(route('admin.home-promotions.popup.item_edit', ['id' => $item['id']])) ?>"><?= e(trans('common.edit')) ?></a>
+                                <form method="post" action="<?= e(route('admin.home-promotions.popup.delete', ['id' => $item['id']])) ?>" class="inline-form" onsubmit="return confirm('<?= e(trans('common.confirm_delete')) ?>');">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-danger"><?= e(trans('common.delete')) ?></button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
             </div>
         <?php else: ?>
             <div class="hp-admin-popup-empty">
-                <span class="hp-admin-popup-empty-icon" aria-hidden="true"><?= e(trans('home_promotions.landscape')) ?></span>
+                <span class="hp-admin-popup-empty-icon" aria-hidden="true">▧</span>
                 <div><strong><?= e(trans('home_promotions.no_popup')) ?></strong><p><?= e(trans('home_promotions.popup_section_hint')) ?></p></div>
-                <a class="btn btn-secondary" href="<?= e(route('admin.home-promotions.popup.edit')) ?>"><?= e(trans('home_promotions.create_popup')) ?></a>
+                <a class="btn btn-secondary" href="<?= e(route('admin.home-promotions.popup.create')) ?>"><?= e(trans('home_promotions.create_popup')) ?></a>
             </div>
         <?php endif; ?>
     </section>
