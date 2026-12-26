@@ -106,10 +106,6 @@ $audio = asset('frontend/home/promotions/flip.wav');
         <button type="button" class="hp-control" data-hp-next aria-label="<?= e(trans('home_promotions.next')) ?>">
             <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
-        <button type="button" class="hp-autoplay" data-hp-autoplay data-autoplay-label="<?= e(trans('home_promotions.autoplay')) ?>" data-pause-label="<?= e(trans('home_promotions.pause')) ?>" aria-pressed="true">
-            <span class="hp-autoplay-dot" aria-hidden="true"></span>
-            <span data-hp-autoplay-label><?= e(trans('home_promotions.pause')) ?></span>
-        </button>
     </div>
 </section>
 

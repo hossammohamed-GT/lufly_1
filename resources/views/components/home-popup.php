@@ -16,8 +16,8 @@ $description = (string) ($popup['description'] ?? '');
 $eyebrow = (string) ($popup['eyebrow'] ?? '');
 $image = (string) ($popup['image'] ?? '');
 $alt = (string) ($popup['alt_text'] ?? $title);
-$url = (string) ($popup['url'] ?? '');
-$cta = (string) ($popup['cta_label'] ?? trans('home_promotions.popup_continue'));
+$url = trim((string) ($popup['url'] ?? ''));
+$cta = trans('home_promotions.popup_explore');
 $delay = max(2000, min(3000, (int) ($popup['delay_ms'] ?? 2500)));
 $minDuration = (int) config('home-promotions.popup.min_duration_ms', 1000);
 $maxDuration = max($minDuration, (int) config('home-promotions.popup.max_duration_ms', 60000));
@@ -55,9 +55,7 @@ $height = max(1, (int) ($popup['image_height'] ?? 720));
                 </div>
             </div>
             <div class="home-popup-actions">
-                <?php if ($url !== ''): ?>
-                    <a class="home-popup-continue" href="<?= e($url) ?>" <?= external_link_attrs($url) ?>><?= e($cta) ?> <span aria-hidden="true">→</span></a>
-                <?php endif; ?>
+                <a class="home-popup-continue" data-popup-explore href="<?= e($url !== '' ? $url : '#') ?>" data-popup-url="<?= e($url) ?>" <?= $url !== '' ? external_link_attrs($url) : 'aria-disabled="true"' ?>><?= e($cta) ?> <span aria-hidden="true">→</span></a>
                 <button type="button" class="home-popup-checkmark" data-popup-checkmark aria-label="<?= e(trans('home_promotions.popup_checkmark')) ?>" title="<?= e(trans('home_promotions.popup_checkmark')) ?>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"></path></svg>
                 </button>

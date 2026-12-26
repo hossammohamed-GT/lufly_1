@@ -102,8 +102,12 @@
     root.querySelectorAll('[data-popup-close], [data-popup-checkmark]').forEach(function (button) {
         button.addEventListener('click', close);
     });
-    const continueLink = root.querySelector('.home-popup-continue');
-    if (continueLink) continueLink.addEventListener('click', close);
+    const exploreLink = root.querySelector('[data-popup-explore]');
+    if (exploreLink && !exploreLink.getAttribute('data-popup-url')) {
+        exploreLink.addEventListener('click', function (event) {
+            event.preventDefault();
+        });
+    }
 
     card.addEventListener('mouseenter', pauseForHover);
     card.addEventListener('mouseleave', resumeFromHover);

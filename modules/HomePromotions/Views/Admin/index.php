@@ -112,7 +112,7 @@ $popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_m
                 <div class="hp-admin-popup-preview">
                     <?php if ($popupImage !== '' && asset_file_exists($popupImage)): ?>
                         <img src="<?= e(asset($popupImage)) ?>" alt="" width="192" height="108">
-                    <?php else: ?><span>16:9</span><?php endif; ?>
+                    <?php else: ?><span><?= e(trans('home_promotions.landscape')) ?></span><?php endif; ?>
                 </div>
                 <div class="hp-admin-popup-copy">
                     <span class="hp-admin-status is-active"><?= e(trans('common.active')) ?></span>
@@ -126,7 +126,7 @@ $popupDelay = (int) ($popup['delay_ms'] ?? config('home-promotions.popup.delay_m
             </div>
         <?php else: ?>
             <div class="hp-admin-popup-empty">
-                <span class="hp-admin-popup-empty-icon" aria-hidden="true">16:9</span>
+                <span class="hp-admin-popup-empty-icon" aria-hidden="true"><?= e(trans('home_promotions.landscape')) ?></span>
                 <div><strong><?= e(trans('home_promotions.no_popup')) ?></strong><p><?= e(trans('home_promotions.popup_section_hint')) ?></p></div>
                 <a class="btn btn-secondary" href="<?= e(route('admin.home-promotions.popup.edit')) ?>"><?= e(trans('home_promotions.create_popup')) ?></a>
             </div>

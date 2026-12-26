@@ -27,7 +27,13 @@ $maxDurationSeconds = (int) config('home-promotions.popup.max_duration_ms', 6000
         <div class="field">
             <label class="field-label" for="image"><?= e(trans('home_promotions.image')) ?></label>
             <input class="input" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" <?= $currentImage === '' ? 'required' : '' ?>>
+            <span data-image-config hidden
+                  data-orientation="landscape"
+                  data-error="<?= e(trans('home_promotions.image_popup_error')) ?>"
+                  data-invalid="<?= e(trans('home_promotions.image_invalid')) ?>"
+                  data-checking="<?= e(trans('home_promotions.image_checking')) ?>"></span>
             <p class="admin-hint"><?= e(trans('home_promotions.image_popup_hint')) ?></p>
+            <p class="admin-hint hp-image-validation" data-image-validation role="alert" hidden></p>
         </div>
     </fieldset>
 
@@ -48,15 +54,9 @@ $maxDurationSeconds = (int) config('home-promotions.popup.max_duration_ms', 6000
                 <label class="field-label" for="description_<?= e($locale) ?>"><?= e(trans('home_promotions.description')) ?> (<?= e(strtoupper($locale)) ?>)</label>
                 <textarea class="input" id="description_<?= e($locale) ?>" name="description_<?= e($locale) ?>" rows="4" maxlength="5000"><?= e(old('description_' . $locale, (string) ($tr['description'] ?? ''))) ?></textarea>
             </div>
-            <div class="grid grid-2">
-                <div class="field">
-                    <label class="field-label" for="cta_<?= e($locale) ?>"><?= e(trans('home_promotions.cta')) ?> (<?= e(strtoupper($locale)) ?>)</label>
-                    <input class="input" id="cta_<?= e($locale) ?>" name="cta_<?= e($locale) ?>" type="text" maxlength="150" value="<?= e(old('cta_' . $locale, (string) ($tr['cta_label'] ?? ''))) ?>">
-                </div>
-                <div class="field">
-                    <label class="field-label" for="alt_text_<?= e($locale) ?>"><?= e(trans('home_promotions.alt_text')) ?> (<?= e(strtoupper($locale)) ?>)</label>
-                    <input class="input" id="alt_text_<?= e($locale) ?>" name="alt_text_<?= e($locale) ?>" type="text" maxlength="255" value="<?= e(old('alt_text_' . $locale, (string) ($tr['alt_text'] ?? ''))) ?>">
-                </div>
+            <div class="field">
+                <label class="field-label" for="alt_text_<?= e($locale) ?>"><?= e(trans('home_promotions.alt_text')) ?> (<?= e(strtoupper($locale)) ?>)</label>
+                <input class="input" id="alt_text_<?= e($locale) ?>" name="alt_text_<?= e($locale) ?>" type="text" maxlength="255" value="<?= e(old('alt_text_' . $locale, (string) ($tr['alt_text'] ?? ''))) ?>">
             </div>
         </fieldset>
     <?php endforeach; ?>
@@ -124,3 +124,4 @@ $maxDurationSeconds = (int) config('home-promotions.popup.max_duration_ms', 6000
     update();
 })();
 </script>
+<script src="<?= e(asset('frontend/admin/home-promotions.js')) ?>"></script>

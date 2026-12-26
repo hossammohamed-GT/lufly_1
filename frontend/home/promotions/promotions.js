@@ -11,8 +11,6 @@
     const indexItems = Array.prototype.slice.call(root.querySelectorAll('[data-hp-index]'));
     const previous = root.querySelector('[data-hp-prev]');
     const next = root.querySelector('[data-hp-next]');
-    const autoplayButton = root.querySelector('[data-hp-autoplay]');
-    const autoplayLabel = root.querySelector('[data-hp-autoplay-label]');
     const detailNumber = root.querySelector('[data-hp-detail-number]');
     const detailEyebrow = root.querySelector('[data-hp-detail-eyebrow]');
     const detailTitle = root.querySelector('[data-hp-detail-title]');
@@ -38,7 +36,7 @@
     let focusWithin = false;
     let dragging = null;
     let animating = false;
-    let autoplayEnabled = !reducedMotion;
+    const autoplayEnabled = !reducedMotion;
     let dwellElapsed = 0;
     let lastTick = performance.now();
     let rafId = null;
@@ -289,14 +287,6 @@
         clearAnimationFrame();
     }
 
-    function updateAutoplayButton() {
-        if (!autoplayButton) return;
-        autoplayButton.setAttribute('aria-pressed', autoplayEnabled ? 'true' : 'false');
-        if (autoplayLabel) autoplayLabel.textContent = autoplayEnabled
-            ? (autoplayButton.getAttribute('data-pause-label') || 'Pause auto-play')
-            : (autoplayButton.getAttribute('data-autoplay-label') || 'Auto-play');
-    }
-
     function openLightbox(index) {
         if (!lightbox) return;
         const card = cards[index];
@@ -413,11 +403,6 @@
     });
     if (previous) previous.addEventListener('click', function () { move(-1); });
     if (next) next.addEventListener('click', function () { move(1); });
-    if (autoplayButton) autoplayButton.addEventListener('click', function () {
-        autoplayEnabled = !autoplayEnabled;
-        updateAutoplayButton();
-        dwellElapsed = 0;
-    });
 
     arena.addEventListener('pointermove', function (event) {
         if (!isSectionInView()) return;
@@ -477,7 +462,6 @@
     window.addEventListener('pageshow', function () { if (sectionActive) startLoop(); });
     window.addEventListener('resize', function () { layoutDeck(true); }, { passive: true });
 
-    updateAutoplayButton();
     layoutDeck(true);
     startLoop();
     if ('IntersectionObserver' in window) {

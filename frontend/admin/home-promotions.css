@@ -594,3 +594,12 @@
         padding: 15px;
     }
 }
+
+.hp-image-validation {
+    color: #b42318;
+    font-weight: 600;
+}
+
+.hp-image-validation[hidden] {
+    display: none;
+}

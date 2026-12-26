@@ -378,8 +378,7 @@
     margin: 28px auto 0;
 }
 
-.hp-control,
-.hp-autoplay {
+.hp-control {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -396,8 +395,7 @@
     border-radius: 50%;
 }
 
-.hp-control:hover,
-.hp-autoplay:hover {
+.hp-control:hover {
     border-color: var(--hp-teal);
     background: #fff;
 }
@@ -446,27 +444,6 @@
 .hp-dot.is-active {
     width: 34px;
     background: rgba(28, 139, 139, .16);
-}
-
-.hp-autoplay {
-    gap: 8px;
-    min-height: 38px;
-    padding: 0 13px;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.hp-autoplay-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--hp-teal);
-}
-
-.hp-autoplay[aria-pressed="false"] .hp-autoplay-dot {
-    background: rgba(28, 139, 139, .3);
 }
 
 .hp-lightbox[hidden],

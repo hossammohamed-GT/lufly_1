@@ -24,7 +24,13 @@ $action = $card === null ? route('admin.home-promotions.cards.store') : route('a
         <div class="field">
             <label class="field-label" for="image"><?= e(trans('home_promotions.image')) ?></label>
             <input class="input" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" <?= $currentImage === '' ? 'required' : '' ?>>
+            <span data-image-config hidden
+                  data-orientation="portrait"
+                  data-error="<?= e(trans('home_promotions.image_home_error')) ?>"
+                  data-invalid="<?= e(trans('home_promotions.image_invalid')) ?>"
+                  data-checking="<?= e(trans('home_promotions.image_checking')) ?>"></span>
             <p class="admin-hint"><?= e(trans('home_promotions.image_home_hint')) ?></p>
+            <p class="admin-hint hp-image-validation" data-image-validation role="alert" hidden></p>
         </div>
     </fieldset>
 
@@ -120,3 +126,4 @@ $action = $card === null ? route('admin.home-promotions.cards.store') : route('a
     update();
 })();
 </script>
+<script src="<?= e(asset('frontend/admin/home-promotions.js')) ?>"></script>

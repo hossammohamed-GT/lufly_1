@@ -17,16 +17,12 @@ class HomePromotionService
     private const HOME_IMAGE_DEFAULTS = [
         'reference_width' => 832,
         'reference_height' => 1248,
-        'ratio_width' => 2,
-        'ratio_height' => 3,
         'orientation' => 'portrait',
     ];
 
     private const POPUP_IMAGE_DEFAULTS = [
         'example_width' => 1280,
         'example_height' => 720,
-        'ratio_width' => 16,
-        'ratio_height' => 9,
         'orientation' => 'landscape',
     ];
 
@@ -231,7 +227,7 @@ class HomePromotionService
 
     /**
      * Validate and store one Home card. The image is validated before UploadService
-     * moves it, so an invalid ratio cannot be left in the uploads directory.
+     * moves it, so an invalid orientation cannot be left in the uploads directory.
      */
     public function saveCard(?int $id, array $data, ?array $file, int|string|null $ownerId = null): int
     {
@@ -413,30 +409,18 @@ class HomePromotionService
 
         $orientation = (string) $rules['orientation'];
         if (($orientation === 'portrait' && $width >= $height) || ($orientation === 'landscape' && $width <= $height)) {
+            $requirement = $orientation === 'portrait'
+                ? 'portrait (height greater than width)'
+                : 'landscape (width greater than height)';
             throw new InvalidArgumentException(sprintf(
                 'The image must be %s. Received %d × %d px.',
-                $orientation,
+                $requirement,
                 $width,
                 $height,
             ));
         }
-        // Read the real dimensions above, then enforce the mandatory ratio and
-        // orientation. Reference/example pixel sizes are guidance, not a fixed
-        // upload-size restriction (in particular, 1280×720 is only an example).
-
-        // Cross multiplication avoids floating-point ratio rounding errors.
-        $ratioWidth = (int) $rules['ratio_width'];
-        $ratioHeight = (int) $rules['ratio_height'];
-        if ($width * $ratioHeight !== $height * $ratioWidth) {
-            throw new InvalidArgumentException(sprintf(
-                'Invalid aspect ratio. Use %d:%d (%s). Received %d × %d px.',
-                $ratioWidth,
-                $ratioHeight,
-                $orientation,
-                $width,
-                $height,
-            ));
-        }
+        // Any resolution is accepted as long as the image has the required
+        // orientation. Reference/example pixel sizes are guidance only.
 
         return [
             'width' => $width,
@@ -645,7 +629,6 @@ class HomePromotionService
                 'meta' => json_encode([
                     'feature' => $feature,
                     'orientation' => $dimensions['orientation'],
-                    'ratio' => $feature === 'home' ? '2:3' : '16:9',
                 ], JSON_UNESCAPED_UNICODE),
             ]);
         } catch (Throwable $exception) {
