@@ -4,9 +4,15 @@
     const root = document.querySelector('[data-hotline]');
     if (!root) return;
 
+    const trigger = root.querySelector('[data-hotline-trigger]') || root.querySelector('.hotline-widget-link') || root.querySelector('a');
+    const banner = root.querySelector('[data-hotline-banner]');
     const storageKey = 'lufly-hotline-dismissed';
     let closed = false;
     let visible = false;
+    let expanded = false;
+    let pointerInside = false;
+    let focusInside = false;
+    let hideRequested = false;
     let showTimer = null;
     let hideTimer = null;
 
@@ -59,6 +65,36 @@
         clearHideTimer();
     }
 
+    function setBannerState(open) {
+        if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (!banner) return;
+        banner.setAttribute('aria-hidden', open ? 'false' : 'true');
+        if (open) {
+            banner.removeAttribute('inert');
+        } else {
+            banner.setAttribute('inert', '');
+        }
+    }
+
+    function openBanner() {
+        if (closed || !visible || expanded) return;
+        expanded = true;
+        root.classList.add('is-expanded');
+        setBannerState(true);
+    }
+
+    function closeBanner() {
+        if (closed || !expanded) return;
+        expanded = false;
+        root.classList.remove('is-expanded');
+        setBannerState(false);
+        if (hideRequested && visible) {
+            hideRequested = false;
+            clearHideTimer();
+            hideTimer = window.setTimeout(hide, 320);
+        }
+    }
+
     function scheduleShow(delay) {
         clearShowTimer();
         if (closed || visible) return;
@@ -73,6 +109,10 @@
             return;
         }
         visible = true;
+        expanded = false;
+        hideRequested = false;
+        root.classList.remove('is-expanded');
+        setBannerState(false);
         root.hidden = false;
         window.requestAnimationFrame(function () {
             if (!closed && visible) root.classList.add('is-visible');
@@ -84,8 +124,15 @@
     function hide() {
         hideTimer = null;
         if (closed || !visible) return;
+        // Keep an open banner readable; hide it after the visitor leaves.
+        if (expanded) {
+            hideRequested = true;
+            return;
+        }
         visible = false;
-        root.classList.remove('is-visible');
+        hideRequested = false;
+        root.classList.remove('is-visible', 'is-expanded');
+        setBannerState(false);
         root.hidden = true;
         // Automatic hiding is not a dismissal: the next page/cycle can show it again.
         scheduleShow(repeatDelay);
@@ -95,12 +142,26 @@
         if (closed) return;
         closed = true;
         visible = false;
+        expanded = false;
         clearTimers();
-        root.classList.remove('is-visible');
+        root.classList.remove('is-visible', 'is-expanded');
+        setBannerState(false);
         root.hidden = true;
         rememberDismissed();
         removeRoot();
     }
+
+    function enterBanner() {
+        pointerInside = true;
+        if (visible) openBanner();
+    }
+
+    function leaveBanner() {
+        pointerInside = false;
+        if (!focusInside) closeBanner();
+    }
+
+    setBannerState(false);
 
     if (hasDismissed()) {
         closed = true;
@@ -110,6 +171,18 @@
 
     const closeButton = root.querySelector('[data-hotline-close]');
     if (closeButton) closeButton.addEventListener('click', dismiss);
+    if (trigger) trigger.addEventListener('mouseenter', enterBanner);
+    root.addEventListener('mouseleave', leaveBanner);
+    root.addEventListener('focusin', function () {
+        focusInside = true;
+        if (visible) openBanner();
+    });
+    root.addEventListener('focusout', function () {
+        window.setTimeout(function () {
+            focusInside = root.contains(document.activeElement);
+            if (!focusInside && !pointerInside) closeBanner();
+        }, 0);
+    });
 
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
