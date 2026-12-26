@@ -11,6 +11,7 @@
     const indexItems = Array.prototype.slice.call(root.querySelectorAll('[data-hp-index]'));
     const previous = root.querySelector('[data-hp-prev]');
     const next = root.querySelector('[data-hp-next]');
+    const detail = root.querySelector('.hp-detail');
     const detailNumber = root.querySelector('[data-hp-detail-number]');
     const detailEyebrow = root.querySelector('[data-hp-detail-eyebrow]');
     const detailTitle = root.querySelector('[data-hp-detail-title]');
@@ -51,6 +52,9 @@
     let hoverY = 0;
     let currentHoverX = 0;
     let currentHoverY = 0;
+    let hoveredCardIndex = null;
+    let renderedDetailIndex = null;
+    let detailTransition = null;
 
     function clearAnimationFrame() {
         if (rafId !== null) {
@@ -109,10 +113,96 @@
         setLinkContent(link, label);
     }
 
+    function setCardWave(cardIndex) {
+        const next = typeof cardIndex === 'number' && isFinite(cardIndex) ? cardIndex : null;
+        if (hoveredCardIndex === next) return;
+        hoveredCardIndex = next;
+        indexItems.forEach(function (item, index) {
+            item.classList.toggle('is-hovered', index === next);
+        });
+    }
+
+    function transitionDetail(card) {
+        if (reducedMotion || !detail || !detailTitle) return;
+        if (detailTransition) detailTransition.cancel();
+        const sourceRect = card.getBoundingClientRect();
+        const targetRect = detailTitle.getBoundingClientRect();
+        if (sourceRect.width <= 0 || sourceRect.height <= 0 || targetRect.width <= 0 || targetRect.height <= 0) return;
+        if (!document.body) return;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'hp-detail-particles';
+        overlay.setAttribute('aria-hidden', 'true');
+        const animations = [];
+        let finished = false;
+        let timer = null;
+        const finish = function () {
+            if (finished) return;
+            finished = true;
+            if (timer !== null) window.clearTimeout(timer);
+            animations.forEach(function (animation) {
+                if (animation && typeof animation.cancel === 'function') {
+                    try { animation.cancel(); } catch (error) {}
+                }
+            });
+            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            detail.classList.remove('is-transitioning');
+            if (detailTransition && detailTransition.overlay === overlay) detailTransition = null;
+        };
+
+        detail.classList.add('is-transitioning');
+        document.body.appendChild(overlay);
+        detailTransition = { overlay: overlay, cancel: finish };
+        const targetX = targetRect.left + targetRect.width / 2;
+        const targetY = targetRect.top + Math.min(targetRect.height / 2, 28);
+        for (let index = 0; index < 20; index += 1) {
+            const particle = document.createElement('span');
+            particle.className = 'hp-detail-particle';
+            const startX = sourceRect.left + Math.random() * sourceRect.width;
+            const startY = sourceRect.top + Math.random() * sourceRect.height;
+            particle.style.left = startX + 'px';
+            particle.style.top = startY + 'px';
+            overlay.appendChild(particle);
+            if (typeof particle.animate !== 'function') {
+                finish();
+                return;
+            }
+            const dx = targetX - startX;
+            const dy = targetY - startY;
+            const scatterX = (Math.random() - .5) * Math.min(180, sourceRect.width * .55);
+            const scatterY = (Math.random() - .5) * Math.min(150, sourceRect.height * .45);
+            try {
+                const animation = particle.animate([
+                    { transform: 'translate(0, 0) scale(1)', opacity: 0 },
+                    { transform: 'translate(' + (dx * .2 + scatterX) + 'px, ' + (dy * .2 + scatterY) + 'px) scale(1)', opacity: 1, offset: .3 },
+                    { transform: 'translate(' + (dx * .68 - scatterX * .25) + 'px, ' + (dy * .68 - scatterY * .25) + 'px) scale(.65)', opacity: 1, offset: .68 },
+                    { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(.12)', opacity: 0 }
+                ], {
+                    duration: 680 + Math.random() * 260,
+                    easing: 'cubic-bezier(.22, .8, .3, 1)',
+                    fill: 'forwards'
+                });
+                if (!animation || typeof animation.cancel !== 'function') {
+                    finish();
+                    return;
+                }
+                animations.push(animation);
+                animation.onfinish = function () { particle.remove(); };
+                animation.oncancel = function () { particle.remove(); };
+            } catch (error) {
+                finish();
+                return;
+            }
+        }
+        timer = window.setTimeout(finish, 1200);
+    }
+
     function updateDetail() {
-        const card = cards[activeIndex()];
+        const index = activeIndex();
+        const card = cards[index];
         if (!card) return;
-        const number = String(activeIndex() + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
+        const changed = renderedDetailIndex !== null && renderedDetailIndex !== index;
+        const number = String(index + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
         if (detailNumber) detailNumber.textContent = number;
         if (detailEyebrow) detailEyebrow.textContent = card.getAttribute('data-eyebrow') || '';
         if (detailTitle) detailTitle.textContent = card.getAttribute('data-title') || '';
@@ -121,19 +211,21 @@
         const cta = card.getAttribute('data-cta') || '';
         updateLink(detailLink, url, cta);
         updateLink(mobileExplore, url, cta);
-        dots.forEach(function (dot, index) {
-            const current = index === activeIndex();
+        dots.forEach(function (dot, dotIndex) {
+            const current = dotIndex === index;
             dot.classList.toggle('is-active', current);
             dot.setAttribute('aria-current', current ? 'true' : 'false');
             const fill = dot.querySelector('span');
             if (fill) fill.style.width = current ? progressWidth() : '0%';
         });
-        indexItems.forEach(function (item, index) {
-            const current = index === activeIndex();
+        indexItems.forEach(function (item, itemIndex) {
+            const current = itemIndex === index;
             item.classList.toggle('is-active', current);
             const fill = item.querySelector('[data-hp-index-progress] > span');
             if (fill) fill.style.width = current ? progressWidth() : '0%';
         });
+        renderedDetailIndex = index;
+        if (changed) transitionDetail(card);
     }
 
     function slotTransform(slot, depth) {
@@ -290,12 +382,13 @@
         return true;
     }
 
-    function setCardHover(value) {
+    function setCardHover(value, cardIndex) {
+        if (!value && typeof cardIndex === 'number' && hoveredCardIndex !== null && hoveredCardIndex !== cardIndex) return;
+        if (value) setCardWave(cardIndex);
+        else if (typeof cardIndex !== 'number' || hoveredCardIndex === cardIndex) setCardWave(null);
         if (hovering === value) return;
         hovering = value;
-        if (value) {
-            dwellElapsed = 0;
-        } else {
+        if (!value) {
             hoverX = 0;
             hoverY = 0;
             lastTick = performance.now();
@@ -392,11 +485,11 @@
         });
         card.addEventListener('pointerenter', function (event) {
             if (event.pointerType && event.pointerType !== 'mouse') return;
-            setCardHover(true);
+            setCardHover(true, index);
         });
         card.addEventListener('pointerleave', function (event) {
             if (event.pointerType && event.pointerType !== 'mouse') return;
-            setCardHover(false);
+            setCardHover(false, index);
         });
         let pointerId = null;
         let startX = 0;
@@ -489,7 +582,8 @@
     root.addEventListener('pointermove', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
         const targetCard = event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-hp-card]') : null;
-        setCardHover(Boolean(targetCard));
+        const targetIndex = targetCard ? Number(targetCard.getAttribute('data-index')) : null;
+        setCardHover(Boolean(targetCard), targetIndex);
     });
     root.addEventListener('pointerleave', function (event) {
         if (event.pointerType && event.pointerType !== 'mouse') return;
@@ -507,8 +601,10 @@
         hoverX = 0;
         hoverY = 0;
     });
-    // Focus restarts the dwell timer without leaving autoplay stalled.
-    root.addEventListener('focusin', function () { dwellElapsed = 0; });
+    // Focus resets the dwell timer outside card hover without stalling autoplay.
+    root.addEventListener('focusin', function () {
+        if (!hovering) dwellElapsed = 0;
+    });
     root.addEventListener('focusout', function (event) {
         if (event.relatedTarget && root.contains(event.relatedTarget)) return;
         lastTick = performance.now();
@@ -535,10 +631,12 @@
     });
     function resetDeckInteraction() {
         cancelCardAnimation();
+        if (detailTransition) detailTransition.cancel();
         dragFinish = null;
         dragging = null;
         cards.forEach(function (card) { card.classList.remove('is-dragging'); });
         hovering = false;
+        setCardWave(null);
         hoverX = 0;
         hoverY = 0;
         currentHoverX = 0;
