@@ -47,7 +47,6 @@ $audio = asset('frontend/home/promotions/flip.wav');
 
         <div class="hp-deck-arena" data-hp-deck-arena>
             <div class="hp-deck" data-hp-deck>
-                <span class="hp-card-light" aria-hidden="true"></span>
                 <?php foreach ($cards as $index => $card): ?>
                     <?php
                     $title = (string) ($card['title'] ?? $card['message'] ?? '');
@@ -72,13 +71,6 @@ $audio = asset('frontend/home/promotions/flip.wav');
                              style="--hp-index: <?= $index ?>">
                         <div class="hp-card-inner">
                             <img class="hp-card-poster" src="<?= e($image) ?>" alt="<?= e($alt) ?>" width="<?= $width ?>" height="<?= $height ?>" loading="<?= $index === 0 ? 'eager' : 'lazy' ?>" decoding="async" draggable="false">
-                            <div class="hp-card-label" data-hp-card-label aria-hidden="true">
-                                <span class="hp-card-label-number"><?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
-                                <span class="hp-card-label-copy">
-                                    <?php if ($eyebrow !== ''): ?><small><?= e($eyebrow) ?></small><?php endif; ?>
-                                    <strong><?= e($title) ?></strong>
-                                </span>
-                            </div>
                             <button class="hp-card-expand" type="button" data-hp-expand="<?= $index ?>" aria-label="<?= e(trans('home_promotions.expand') . ': ' . $title) ?>">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
                             </button>
@@ -96,10 +88,8 @@ $audio = asset('frontend/home/promotions/flip.wav');
                 <?php foreach ($cards as $index => $card): ?>
                     <button class="hp-index-item<?= $index === 0 ? ' is-active' : '' ?>" type="button" data-hp-index="<?= $index ?>">
                         <span><?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
-                        <strong>
-                            <span class="hp-index-progress" data-hp-index-progress aria-hidden="true"><span></span></span>
-                            <span class="hp-index-label"><?= e((string) ($card['title'] ?? $card['message'] ?? '')) ?></span>
-                        </strong>
+                        <strong><span class="hp-index-label"><?= e((string) ($card['title'] ?? $card['message'] ?? '')) ?></span></strong>
+                        <span class="hp-index-progress" data-hp-index-progress aria-hidden="true"><span></span></span>
                     </button>
                 <?php endforeach; ?>
             </nav>
