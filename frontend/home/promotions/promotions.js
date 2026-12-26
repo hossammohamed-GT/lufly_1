@@ -32,10 +32,14 @@
     const dwellDuration = 4200;
     let order = cards.map(function (_, index) { return index; });
     let sectionActive = false;
+    let pageActive = true;
     let hovering = false;
     let focusWithin = false;
     let dragging = null;
+    let dragFinish = null;
     let animating = false;
+    let animationFrame = null;
+    let animationVersion = 0;
     const autoplayEnabled = !reducedMotion;
     let dwellElapsed = 0;
     let lastTick = performance.now();
@@ -55,8 +59,17 @@
         }
     }
 
+    function cancelCardAnimation() {
+        animationVersion += 1;
+        if (animationFrame !== null) {
+            cancelAnimationFrame(animationFrame);
+            animationFrame = null;
+        }
+        animating = false;
+    }
+
     function isSectionInView() {
-        if (!sectionActive || document.hidden || (lightbox && !lightbox.hidden)) return false;
+        if (!pageActive || !sectionActive || document.hidden || (lightbox && !lightbox.hidden)) return false;
         const rect = root.getBoundingClientRect();
         const width = window.innerWidth || document.documentElement.clientWidth;
         const height = window.innerHeight || document.documentElement.clientHeight;
@@ -142,11 +155,13 @@
             onDone();
             return;
         }
+        const version = ++animationVersion;
         animating = true;
         card.classList.add('no-transition');
         const startTime = performance.now();
         const swing = direction * Math.max(110, deck.offsetWidth * 0.48);
         function frame(now) {
+            if (version !== animationVersion) return;
             const raw = Math.min(1, (now - startTime) / duration);
             const eased = easeInOutSine(raw);
             const arc = Math.sin(Math.PI * eased);
@@ -158,14 +173,16 @@
             const scale = start.s + (end.s - start.s) * eased;
             card.style.transform = 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, ' + z.toFixed(2) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
             card.style.opacity = String(start.opacity + (end.opacity - start.opacity) * eased);
-            if (raw < 1) requestAnimationFrame(frame);
-            else {
+            if (raw < 1) {
+                animationFrame = requestAnimationFrame(frame);
+            } else {
+                animationFrame = null;
                 card.classList.remove('no-transition');
                 animating = false;
                 onDone();
             }
         }
-        requestAnimationFrame(frame);
+        animationFrame = requestAnimationFrame(frame);
     }
 
     function poseFor(card) {
@@ -202,7 +219,7 @@
     }
 
     function move(direction) {
-        if (!isSectionInView() || animating || order.length < 2) return;
+        if (!isSectionInView() || animating || order.length < 2) return false;
         animating = true;
         dwellElapsed = 0;
         const movedIndex = direction > 0 ? order.shift() : order.pop();
@@ -221,12 +238,13 @@
             applySlot(movedCard, newSlot, true);
             finishMove();
         });
+        return true;
     }
 
     function bringToFront(target) {
-        if (!isSectionInView() || animating || target === activeIndex()) return;
+        if (!isSectionInView() || animating || target === activeIndex()) return false;
         const oldSlot = order.indexOf(target);
-        if (oldSlot < 0) return;
+        if (oldSlot < 0) return false;
         const card = cards[target];
         const oldPose = poseFor(card);
         order.splice(oldSlot, 1);
@@ -242,6 +260,7 @@
             applySlot(card, 0, true);
             finishMove();
         });
+        return true;
     }
 
     function canAutoPlay() {
@@ -345,7 +364,7 @@
         let startedAt = 0;
         let originSlot = 0;
         card.addEventListener('pointerdown', function (event) {
-            if (event.target.closest('[data-hp-expand]') || animating || !isSectionInView()) return;
+            if (event.target.closest('[data-hp-expand]') || animating || dragging || !isSectionInView()) return;
             if (event.button !== undefined && event.button !== 0) return;
             pointerId = event.pointerId;
             startX = event.clientX;
@@ -355,6 +374,8 @@
             startedAt = performance.now();
             originSlot = Number(card.dataset.slot) || 0;
             dragging = card;
+            dragFinish = finishDrag;
+            dwellElapsed = 0;
             card.classList.add('is-dragging');
             card.style.zIndex = '40';
             try { card.setPointerCapture(pointerId); } catch (error) {}
@@ -371,22 +392,41 @@
         });
         function finishDrag(event) {
             if (dragging !== card || event.pointerId !== pointerId) return;
+            dragFinish = null;
             try { card.releasePointerCapture(pointerId); } catch (error) {}
             card.classList.remove('is-dragging');
             dragging = null;
             pointerId = null;
+            const cancelled = event.type === 'pointercancel' || !isSectionInView();
+            if (cancelled) {
+                layoutDeck(true);
+                dwellElapsed = 0;
+                lastTick = performance.now();
+                return;
+            }
             const elapsed = Math.max(1, performance.now() - startedAt);
             const distance = Math.hypot(dx, dy);
             const velocity = distance / elapsed;
             if (originSlot !== 0) {
-                bringToFront(index);
+                if (!bringToFront(index)) layoutDeck(true);
                 return;
             }
-            if (Math.abs(dx) > 82 || distance > 120 || (distance > 34 && velocity > 0.42)) move(dx >= 0 ? -1 : 1);
-            else applySlot(card, 0, false);
+            const shouldMove = Math.abs(dx) > 82 || distance > 120 || (distance > 34 && velocity > 0.42);
+            if (shouldMove && move(dx >= 0 ? -1 : 1)) return;
+            layoutDeck(true);
+            lastTick = performance.now();
         }
         card.addEventListener('pointerup', finishDrag);
         card.addEventListener('pointercancel', finishDrag);
+    });
+
+    // Pointer capture is preferred, but these window handlers also finish a
+    // drag when a browser releases the pointer outside the card.
+    window.addEventListener('pointerup', function (event) {
+        if (dragFinish) dragFinish(event);
+    });
+    window.addEventListener('pointercancel', function (event) {
+        if (dragFinish) dragFinish(event);
     });
 
     dots.forEach(function (dot) {
@@ -429,9 +469,17 @@
         hoverY = 0;
         lastTick = performance.now();
     });
+    root.addEventListener('pointerout', function (event) {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        if (event.relatedTarget && root.contains(event.relatedTarget)) return;
+        hovering = false;
+        hoverX = 0;
+        hoverY = 0;
+        lastTick = performance.now();
+    });
     root.addEventListener('focusin', function () { focusWithin = true; dwellElapsed = 0; });
-    root.addEventListener('focusout', function () {
-        if (root.contains(document.activeElement)) return;
+    root.addEventListener('focusout', function (event) {
+        if (event.relatedTarget && root.contains(event.relatedTarget)) return;
         focusWithin = false;
         lastTick = performance.now();
     });
@@ -455,12 +503,44 @@
     lightbox && lightbox.querySelectorAll('[data-hp-lightbox-close]').forEach(function (button) {
         button.addEventListener('click', closeLightbox);
     });
+    function resetDeckInteraction() {
+        cancelCardAnimation();
+        dragFinish = null;
+        dragging = null;
+        cards.forEach(function (card) { card.classList.remove('is-dragging'); });
+        hovering = false;
+        focusWithin = false;
+        hoverX = 0;
+        hoverY = 0;
+        currentHoverX = 0;
+        currentHoverY = 0;
+        layoutDeck(true);
+    }
+
     document.addEventListener('visibilitychange', function () {
-        if (document.hidden) stopLoop(); else { lastTick = performance.now(); startLoop(); }
+        if (document.hidden) {
+            stopLoop();
+            resetDeckInteraction();
+        } else if (pageActive) {
+            lastTick = performance.now();
+            startLoop();
+        }
     });
-    window.addEventListener('pagehide', function () { sectionActive = false; root.setAttribute('data-section-active', 'false'); stopLoop(); closeLightbox(); });
-    window.addEventListener('pageshow', function () { if (sectionActive) startLoop(); });
-    window.addEventListener('resize', function () { layoutDeck(true); }, { passive: true });
+    window.addEventListener('pagehide', function () {
+        pageActive = false;
+        root.setAttribute('data-page-active', 'false');
+        stopLoop();
+        closeLightbox();
+        resetDeckInteraction();
+    });
+    window.addEventListener('pageshow', function () {
+        pageActive = true;
+        root.setAttribute('data-page-active', 'true');
+        resetDeckInteraction();
+        lastTick = performance.now();
+        startLoop();
+    });
+    window.addEventListener('resize', function () { resetDeckInteraction(); }, { passive: true });
 
     layoutDeck(true);
     startLoop();
@@ -470,13 +550,19 @@
                 sectionActive = entry.isIntersecting && entry.intersectionRatio >= 0.15;
                 root.setAttribute('data-section-active', sectionActive ? 'true' : 'false');
                 root.classList.toggle('is-active', sectionActive);
-                if (sectionActive) { lastTick = performance.now(); startLoop(); }
+                if (sectionActive && pageActive) {
+                    lastTick = performance.now();
+                    startLoop();
+                } else {
+                    stopLoop();
+                    if (!sectionActive) resetDeckInteraction();
+                }
             });
         }, { threshold: [0, 0.15, 0.35, 0.6] });
         observer.observe(root);
     } else {
-        sectionActive = true;
-        root.setAttribute('data-section-active', 'true');
-        startLoop();
+        sectionActive = pageActive;
+        root.setAttribute('data-section-active', sectionActive ? 'true' : 'false');
+        if (pageActive) startLoop();
     }
 })();

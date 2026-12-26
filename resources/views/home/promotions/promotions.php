@@ -20,7 +20,7 @@ $firstAlt = (string) ($first['alt_text'] ?? $firstTitle);
 $firstUrl = (string) ($first['url'] ?? '');
 $audio = asset('frontend/home/promotions/flip.wav');
 ?>
-<section id="home-promotions" class="home-promotions" data-home-promotions data-section-active="false" data-card-audio="<?= e($audio) ?>" aria-labelledby="home-promotions-title">
+<section id="home-promotions" class="home-promotions" data-home-promotions data-section-active="false" data-page-active="true" data-card-audio="<?= e($audio) ?>" aria-labelledby="home-promotions-title">
     <header class="hp-heading">
         <p class="hp-eyebrow"><?= e(trans('home_promotions.section_eyebrow')) ?></p>
         <h2 id="home-promotions-title"><?= e(trans('home_promotions.section_title')) ?></h2>
@@ -47,6 +47,12 @@ $audio = asset('frontend/home/promotions/flip.wav');
         <div class="hp-deck-arena" data-hp-deck-arena>
             <span class="hp-deck-reticle" aria-hidden="true"></span>
             <div class="hp-deck" data-hp-deck>
+                <svg class="hp-card-orbit" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <rect class="hp-card-orbit-track" x="1" y="1" width="98" height="148" rx="12" vector-effect="non-scaling-stroke"></rect>
+                    <circle class="hp-card-orbit-light" cx="0" cy="0" r="1.8" vector-effect="non-scaling-stroke">
+                        <animateMotion dur="7s" repeatCount="indefinite" calcMode="linear" path="M 50 1 H 88 Q 99 1 99 12 V 138 Q 99 149 88 149 H 12 Q 1 149 1 138 V 12 Q 1 1 12 1 Z"></animateMotion>
+                    </circle>
+                </svg>
                 <?php foreach ($cards as $index => $card): ?>
                     <?php
                     $title = (string) ($card['title'] ?? $card['message'] ?? '');
@@ -72,6 +78,13 @@ $audio = asset('frontend/home/promotions/flip.wav');
                         <div class="hp-card-inner">
                             <img class="hp-card-poster" src="<?= e($image) ?>" alt="<?= e($alt) ?>" width="<?= $width ?>" height="<?= $height ?>" loading="<?= $index === 0 ? 'eager' : 'lazy' ?>" decoding="async" draggable="false">
                             <span class="hp-card-glare" aria-hidden="true"></span>
+                            <div class="hp-card-label" data-hp-card-label aria-hidden="true">
+                                <span class="hp-card-label-number"><?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
+                                <span class="hp-card-label-copy">
+                                    <?php if ($eyebrow !== ''): ?><small><?= e($eyebrow) ?></small><?php endif; ?>
+                                    <strong><?= e($title) ?></strong>
+                                </span>
+                            </div>
                             <button class="hp-card-expand" type="button" data-hp-expand="<?= $index ?>" aria-label="<?= e(trans('home_promotions.expand') . ': ' . $title) ?>">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
                             </button>
