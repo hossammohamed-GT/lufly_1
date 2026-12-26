@@ -187,7 +187,6 @@ class HomePromotionController extends Controller
     {
         $flag = (string) $request->input('flag', '');
         $map = [
-            'home_enabled' => 'home_promotions.enabled',
             'section_visible' => 'home_promotions.section_visible',
             'popup_enabled' => 'home_popup.enabled',
         ];

@@ -36,7 +36,9 @@ class HomePromotionService
 
     public function homeEnabled(): bool
     {
-        return $this->flag('home_promotions.enabled', (bool) config('home-promotions.home.enabled', true));
+        // Backward-compatible alias: the section switch is now the only
+        // visibility control for the home promotional cards.
+        return $this->sectionVisible();
     }
 
     public function sectionVisible(): bool
@@ -52,7 +54,6 @@ class HomePromotionService
     public function flags(): array
     {
         return [
-            'home_enabled' => $this->homeEnabled(),
             'section_visible' => $this->sectionVisible(),
             'popup_enabled' => $this->popupEnabled(),
         ];
@@ -61,7 +62,6 @@ class HomePromotionService
     public function setFlagValue(string $key, bool $value, int|string|null $userId = null): void
     {
         $allowed = [
-            'home_promotions.enabled',
             'home_promotions.section_visible',
             'home_popup.enabled',
         ];
@@ -77,7 +77,7 @@ class HomePromotionService
      */
     public function cards(string $locale): array
     {
-        if (!$this->homeEnabled() || !$this->sectionVisible()) {
+        if (!$this->sectionVisible()) {
             return [];
         }
 

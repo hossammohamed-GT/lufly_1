@@ -1,5 +1,5 @@
 <?php $view->layout('layouts.admin');
-$flags = $flags ?? ['home_enabled' => false, 'section_visible' => false, 'popup_enabled' => false];
+$flags = $flags ?? ['section_visible' => false, 'popup_enabled' => false];
 $cards = $cards ?? [];
 $popup = $popup ?? null;
 $popups = $popups ?? ($popup !== null ? [$popup] : []);
@@ -27,7 +27,6 @@ $toggle = static fn (string $flag, bool $value, string $label): string => '<form
                 <a class="btn btn-primary hp-admin-add" href="<?= e(route('admin.home-promotions.cards.create')) ?>">
                     <span aria-hidden="true">＋</span><?= e(trans('home_promotions.add_card')) ?>
                 </a>
-                <?= $toggle('home_enabled', (bool) ($flags['home_enabled'] ?? false), trans('home_promotions.feature_enabled')) ?>
                 <?= $toggle('section_visible', (bool) ($flags['section_visible'] ?? false), trans('home_promotions.section_visible')) ?>
             </div>
         </div>
