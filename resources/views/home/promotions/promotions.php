@@ -47,11 +47,7 @@ $audio = asset('frontend/home/promotions/flip.wav');
 
         <div class="hp-deck-arena" data-hp-deck-arena>
             <div class="hp-deck" data-hp-deck>
-                <svg class="hp-card-orbit" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    <circle class="hp-card-orbit-light" cx="0" cy="0" r="1.8" vector-effect="non-scaling-stroke">
-                        <animateMotion dur="7s" repeatCount="indefinite" calcMode="linear" path="M 50 1 H 88 Q 99 1 99 12 V 138 Q 99 149 88 149 H 12 Q 1 149 1 138 V 12 Q 1 1 12 1 Z"></animateMotion>
-                    </circle>
-                </svg>
+                <span class="hp-card-light" aria-hidden="true"></span>
                 <?php foreach ($cards as $index => $card): ?>
                     <?php
                     $title = (string) ($card['title'] ?? $card['message'] ?? '');
@@ -100,8 +96,10 @@ $audio = asset('frontend/home/promotions/flip.wav');
                 <?php foreach ($cards as $index => $card): ?>
                     <button class="hp-index-item<?= $index === 0 ? ' is-active' : '' ?>" type="button" data-hp-index="<?= $index ?>">
                         <span><?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
-                        <strong><?= e((string) ($card['title'] ?? $card['message'] ?? '')) ?></strong>
-                        <span class="hp-index-progress" data-hp-index-progress aria-hidden="true"><span></span></span>
+                        <strong>
+                            <span class="hp-index-progress" data-hp-index-progress aria-hidden="true"><span></span></span>
+                            <span class="hp-index-label"><?= e((string) ($card['title'] ?? $card['message'] ?? '')) ?></span>
+                        </strong>
                     </button>
                 <?php endforeach; ?>
             </nav>
