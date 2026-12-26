@@ -366,35 +366,6 @@ $earthTextureUrl = asset('frontend/vendor/earth/earth-no-clouds.jpg');
             <div data-agent-details-dialog-content></div>
         </dialog>
 
-        <details class="agents-globe-directory">
-            <summary><?= e(trans('home.agents_directory_label')) ?></summary>
-            <div class="agents-globe-directory-list">
-                <?php foreach ($agentPoints as $key => $agent):
-                    $countryName = $getCountryName($key, $agent);
-                    $mapLabel = $getMapLabel($key, $agent);
-                    $pinType = (string) ($agent['type'] ?? 'agent');
-                    $isHub = isset($hubKeys[$key]);
-                    /* Only the country that hosts the factory carries the factory
-                       coordinates for the fallback marker; every other hub keeps its
-                       own pin on its own coordinates. */
-                    $isFactoryHub = $hasFactoryHub && $key === 'turkey';
-                ?>
-                    <button class="agents-map-location-data<?= $isHub ? ' is-hub' : '' ?>"
-                            type="button"
-                            data-agent-pin="<?= e($key) ?>"
-                            data-pin-type="<?= e($pinType) ?>"
-                            <?= $isFactoryHub ? 'data-map-factory ' : '' ?>data-latitude="<?= e((string) $getCoordinate($agent, 'latitude', 0)) ?>"
-                            data-longitude="<?= e((string) $getCoordinate($agent, 'longitude', 0)) ?>"
-                            data-label="<?= e($mapLabel) ?>"
-                            aria-controls="agent-card-<?= e($key) ?>"
-                            aria-pressed="<?= $key === $firstAgent ? 'true' : 'false' ?>"
-                            aria-label="<?= e(trans('home.agents_pin_label', ['country' => $countryName])) ?>">
-                        <?= e($mapLabel) ?>
-                    </button>
-                <?php endforeach; ?>
-            </div>
-        </details>
-
         <div class="agents-map-legend" aria-label="<?= e(trans('home.agents_legend_label')) ?>">
             <span class="legend-item"><i class="legend-swatch legend-swatch--factory" aria-hidden="true"></i><?= e(trans('home.agents_factory')) ?></span>
             <span class="legend-item"><i class="legend-swatch legend-swatch--europe-hub" aria-hidden="true"></i><?= e(trans('home.agents_europe_hub')) ?></span>

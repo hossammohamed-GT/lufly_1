@@ -26,7 +26,6 @@
   const mapLoadingMessage = root.dataset.mapLoading || 'Loading interactive map…';
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cards = [...root.querySelectorAll('[data-agent-card]')];
-  const locationData = [...root.querySelectorAll('[data-agent-pin]')];
   const status = root.querySelector('[data-map-status]');
   let selectedKey = root.dataset.selected || NETWORK_DATA.agents[0].key;
   let globe = null;
@@ -55,9 +54,6 @@
       window.requestAnimationFrame(() => {
         copyTargets.forEach((target) => target.classList.add('home-copy-visible'));
       });
-    });
-    locationData.forEach((location) => {
-      location.setAttribute('aria-pressed', String(location.dataset.agentPin === key));
     });
     if (globe) {
       globe.highlightSelection(key);
@@ -1435,17 +1431,6 @@
   });
   root.querySelector('#globe-reset')?.addEventListener('click', () => {
     setMode('factory');
-  });
-
-  locationData.forEach((location) => {
-    const key = location.dataset.agentPin;
-    location.addEventListener('click', () => selectLocation(key, true));
-    location.addEventListener('focus', () => selectLocation(key, false));
-    location.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      selectLocation(key, true);
-    });
   });
 
   const detailsDialog = root.querySelector('[data-agent-details-dialog]');
