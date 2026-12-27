@@ -19,7 +19,7 @@ $action = $card === null ? route('admin.home-promotions.cards.store') : route('a
         <?php if ($hasCurrentImage): ?>
             <div class="field">
                 <span class="field-label"><?= e(trans('home_promotions.current_image')) ?></span>
-                <img src="<?= e(asset($currentImage)) ?>" alt="" width="166" height="249" style="object-fit:cover;border-radius:8px;max-width:100%">
+                <img src="<?= e(asset($currentImage)) ?>" alt="" width="168" height="224" style="object-fit:cover;border-radius:8px;max-width:100%">
             </div>
         <?php endif; ?>
         <div class="field">
