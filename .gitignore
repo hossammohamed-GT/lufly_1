@@ -32,18 +32,9 @@ __pycache__/
 !/public/images/**/
 !/public/images/**/.gitkeep
 !/public/images/**/.htaccess
-/ZIB/public/images/**
-!/ZIB/public/images/**/
-!/ZIB/public/images/**/.gitkeep
-!/ZIB/public/images/**/.htaccess
 
 # Stray uploads/archives that must never be committed
 /public/Sajjad_GT*
-/ZIB/public/Sajjad_GT*
-
-# ZIB runtime logs stay local
-/ZIB/storage/logs/*
-!/ZIB/storage/logs/.gitkeep
 
 # Runtime database artifacts. The canonical /lufly-database.sql server import
 # stays tracked; every generated SQLite copy is local-only.

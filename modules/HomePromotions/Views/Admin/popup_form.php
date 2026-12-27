@@ -54,7 +54,7 @@ $action = $popup === null
         <div class="grid grid-2">
             <div class="field">
                 <label class="field-label" for="delay_seconds"><?= e(trans('home_promotions.delay_seconds')) ?></label>
-                <input class="input" id="delay_seconds" name="delay_seconds" type="number" min="2" max="3" step="0.1" value="<?= e($delaySeconds) ?>" required>
+                <input class="input" id="delay_seconds" name="delay_seconds" type="number" min="2" max="60" step="0.1" value="<?= e($delaySeconds) ?>" required>
             </div>
             <div class="field">
                 <label class="field-label" for="duration_seconds"><?= e(trans('home_promotions.duration_seconds')) ?></label>

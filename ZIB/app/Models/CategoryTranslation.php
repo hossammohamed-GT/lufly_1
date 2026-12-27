@@ -1,1 +1,0 @@
-<?php declare(strict_types=1); namespace App\Models; use Core\Database\Model; class CategoryTranslation extends Model { protected static string $table = 'category_translations'; protected static bool $timestamps = false; protected static bool $softDelete = false; } 

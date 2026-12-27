@@ -794,15 +794,15 @@ class HomePromotionService
     {
         $seconds = (float) ($data['delay_seconds'] ?? 2.5);
         $delay = (int) round($seconds * 1000);
-        if ($delay < 2000 || $delay > 3000) {
-            throw new InvalidArgumentException('The popup delay must be between 2 and 3 seconds.');
+        if ($delay < 2000 || $delay > 60000) {
+            throw new InvalidArgumentException('The popup delay must be between 2 and 60 seconds.');
         }
         return $delay;
     }
 
     private function normalizeDelay(int $delay): int
     {
-        if ($delay < 2000 || $delay > 3000) {
+        if ($delay < 2000 || $delay > 60000) {
             return (int) config('home-promotions.popup.delay_ms', 2500);
         }
         return $delay;
