@@ -13,7 +13,7 @@ if ($popup === null || $url === '') {
 $view->pushStyle('frontend/components/home-popup/home-popup.css');
 $view->pushScript('frontend/components/home-popup/home-popup.js');
 $image = (string) ($popup['image'] ?? '');
-$delay = max(2000, min(3000, (int) ($popup['delay_ms'] ?? 2500)));
+$delay = max(2000, min(60000, (int) ($popup['delay_ms'] ?? 2500)));
 $minDuration = (int) config('home-promotions.popup.min_duration_ms', 1000);
 $maxDuration = max($minDuration, (int) config('home-promotions.popup.max_duration_ms', 60000));
 $duration = (int) ($popup['duration_ms'] ?? config('home-promotions.popup.duration_ms', 7000));

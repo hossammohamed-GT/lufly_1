@@ -6,7 +6,38 @@
     const card = root.querySelector('.home-popup-card');
     if (!card) return;
 
-    const delay = Math.max(2000, Math.min(3000, Number(root.getAttribute('data-delay')) || 2500));
+    const storageKey = 'lufly.homePopup.shown';
+    let shownThisPage = false;
+
+    function hasShownInSession() {
+        if (shownThisPage) return true;
+        try {
+            return window.sessionStorage.getItem(storageKey) === '1';
+        } catch (error) {
+            // Storage can be unavailable in hardened browsers. The in-memory
+            // flag still prevents a second show on this page.
+            return false;
+        }
+    }
+
+    function markShownInSession() {
+        try {
+            window.sessionStorage.setItem(storageKey, '1');
+        } catch (error) {
+            // Keep the popup usable when storage is blocked.
+        }
+    }
+
+    function removePopup() {
+        if (root.parentNode) root.parentNode.removeChild(root);
+    }
+
+    if (hasShownInSession()) {
+        removePopup();
+        return;
+    }
+
+    const delay = Math.max(2000, Math.min(60000, Number(root.getAttribute('data-delay')) || 2500));
     const duration = Math.max(1000, Number(root.getAttribute('data-duration')) || 7000);
     let showTimer = null;
     let ticker = null;
@@ -60,6 +91,12 @@
     function show() {
         showTimer = null;
         if (closed) return;
+        if (hasShownInSession()) {
+            closed = true;
+            stopTicker();
+            removePopup();
+            return;
+        }
         if (document.hidden) {
             pageHidden = true;
             showTimer = window.setTimeout(show, 500);
@@ -67,6 +104,8 @@
         }
         pageHidden = false;
         visible = true;
+        shownThisPage = true;
+        markShownInSession();
         remaining = duration;
         root.hidden = false;
         // If the pointer is already over the card when it appears, keep it paused.
@@ -88,8 +127,8 @@
         stopTicker();
         root.classList.remove('is-visible');
         root.hidden = true;
-        // Deliberately no persistence: the close control is close-only.
-        if (root.parentNode) root.parentNode.removeChild(root);
+        // Keep the session flag: closing must not make the popup reappear.
+        removePopup();
     }
 
     root.querySelectorAll('[data-popup-close]').forEach(function (button) {

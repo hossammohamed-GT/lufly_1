@@ -36,9 +36,10 @@ $action = $card === null ? route('admin.home-promotions.cards.store') : route('a
     </fieldset>
 
     <h2><?= e(trans('common.translations')) ?></h2>
+    <div class="hp-translation-grid">
     <?php foreach ($locales as $locale): ?>
         <?php $tr = $translations[$locale] ?? []; ?>
-        <fieldset class="translation-set">
+        <fieldset class="translation-set hp-translation-card" data-translation-card="<?= e($locale) ?>">
             <legend><?= e(strtoupper($locale)) ?> — <?= e($localeNames[$locale] ?? $locale) ?></legend>
             <div class="field">
                 <label class="field-label" for="message_<?= e($locale) ?>"><?= e(trans('home_promotions.title')) ?> (<?= e(strtoupper($locale)) ?>)<?= $locale === 'en' ? ' *' : '' ?></label>
@@ -64,6 +65,7 @@ $action = $card === null ? route('admin.home-promotions.cards.store') : route('a
             </div>
         </fieldset>
     <?php endforeach; ?>
+    </div>
 
     <fieldset class="admin-section">
         <legend><?= e(trans('home_promotions.target_type')) ?></legend>
