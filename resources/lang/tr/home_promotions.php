@@ -20,7 +20,7 @@ return [
     'edit_popup' => 'Pencereyi düzenle',
     'image' => 'Resim',
     'current_image' => 'Mevcut resim',
-    'image_home_hint' => 'Tüm dikey resimler kabul edilir (yükseklik genişlikten büyük olmalı). Kesin ölçüler veya oran gerekmez. JPG, JPEG, PNG veya WebP.',
+    'image_home_hint' => 'Bu kart için 3:4 dikey resim kullanın. Önerilen yükleme boyutu: 1200 × 1600 px (yüksek çözünürlük eşdeğeri: 2700 × 3600 px). Kart da 3:4 oranını kullandığı için bu oranı koruyun; kırpma veya bozulma önlenir. JPG, JPEG, PNG veya WebP.',
     'image_popup_hint' => 'Tüm yatay resimler kabul edilir (genişlik yükseklikten büyük olmalı). Kesin ölçüler veya oran gerekmez. JPG, JPEG, PNG veya WebP. Başka bir resim yüklemek için Pencere resmi ekle düğmesini tekrar kullanın.',
     'image_home_error' => 'Dikey bir resim seçin (yükseklik genişlikten büyük olmalı).',
     'image_popup_error' => 'Yatay bir resim seçin (genişlik yükseklikten büyük olmalı).',

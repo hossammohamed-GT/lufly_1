@@ -20,7 +20,7 @@ return [
     'edit_popup' => 'Upravit okno',
     'image' => 'Obrázek',
     'current_image' => 'Aktuální obrázek',
-    'image_home_hint' => 'Libovolný svislý obrázek (výška je větší než šířka). Přesné rozměry ani poměr nejsou vyžadovány. JPG, JPEG, PNG nebo WebP.',
+    'image_home_hint' => 'Pro tuto kartu použijte svislý obrázek v poměru 3:4. Doporučená velikost nahrání: 1200 × 1600 px (vysokorozliškový ekvivalent: 2700 × 3600 px). Karta používá stejný poměr 3:4; dodržte jej, aby nedocházelo k oříznutí nebo deformaci. JPG, JPEG, PNG nebo WebP.',
     'image_popup_hint' => 'Libovolný vodorovný obrázek (šířka je větší než výška). Přesné rozměry ani poměr nejsou vyžadovány. JPG, JPEG, PNG nebo WebP. Pro nahrání dalšího obrázku znovu použijte Přidat obrázek okna.',
     'image_home_error' => 'Vyberte svislý obrázek (výška je větší než šířka).',
     'image_popup_error' => 'Vyberte vodorovný obrázek (šířka je větší než výška).',

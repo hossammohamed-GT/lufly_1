@@ -20,7 +20,7 @@ return [
     'edit_popup' => 'Edit popup',
     'image' => 'Image',
     'current_image' => 'Current image',
-    'image_home_hint' => 'Any portrait image (height greater than width). Exact dimensions and ratio are not required. JPG, JPEG, PNG, or WebP.',
+    'image_home_hint' => 'Use a 3:4 portrait image for this card. Recommended upload size: 1200 × 1600 px (high-resolution equivalent: 2700 × 3600 px). The card uses the same 3:4 ratio; keep this ratio to avoid cropping or distortion. JPG, JPEG, PNG, or WebP.',
     'image_popup_hint' => 'Any landscape image (width greater than height). Exact dimensions and ratio are not required. JPG, JPEG, PNG, or WebP. Use Add popup image again to upload another image.',
     'image_home_error' => 'Choose a portrait image (height greater than width).',
     'image_popup_error' => 'Choose a landscape image (width greater than height).',
