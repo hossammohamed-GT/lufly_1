@@ -1,9 +1,7 @@
 :root {
   --intro-teal: #0e6f6e;
   --intro-teal-bright: #1c8b8b;
-  --intro-curtain: #9cebe4;
   --intro-ease-ink: cubic-bezier(0.22, 1, 0.36, 1);
-  --intro-ease-wipe: cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .intro {
@@ -36,11 +34,18 @@ body.intro-locked {
   justify-content: center;
   overflow: hidden;
   background: #fff;
+  opacity: 1;
+  transition: opacity 0.8s ease;
   animation: intro-failsafe 0.01s linear 10s forwards;
 }
 
 #intro-stage.is-hidden {
   display: none !important;
+  pointer-events: none;
+}
+
+#intro-stage.is-exiting {
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -67,6 +72,15 @@ body.intro-locked {
   max-width: 90vw;
   aspect-ratio: 510 / 325;
   pointer-events: none;
+  transform-origin: center;
+  transition: opacity 0.8s var(--intro-ease-ink), transform 0.8s var(--intro-ease-ink), filter 0.8s ease;
+  will-change: opacity, transform, filter;
+}
+
+#logo-wrap.is-exiting {
+  opacity: 0;
+  transform: scale(0.94);
+  filter: blur(8px);
 }
 
 #logo-wrap.ink-phase {
@@ -162,26 +176,6 @@ body.intro-locked {
   }
 }
 
-#wipe-curtain {
-  position: fixed;
-  inset: 0;
-  z-index: 100002;
-  background: var(--intro-curtain);
-  pointer-events: none;
-  transform: translate3d(0, 102%, 0);
-  will-change: transform;
-}
-
-#wipe-curtain.step-up {
-  transition: transform 0.56s var(--intro-ease-wipe);
-  transform: translate3d(0, 0%, 0);
-}
-
-#wipe-curtain.step-left {
-  transition: transform 0.68s var(--intro-ease-wipe);
-  transform: translate3d(-102%, 0, 0);
-}
-
 @media (max-width: 680px) {
   #logo-wrap {
     width: min(82vw, 320px);
@@ -194,8 +188,7 @@ body.intro-locked {
     animation: none;
   }
 
-  .intro,
-  #wipe-curtain {
+  .intro {
     display: none !important;
   }
 

@@ -62,7 +62,7 @@ class HomePromotionController extends Controller
             return $this->cardError(null, $exception->getMessage());
         } catch (Throwable $exception) {
             logger('home_promotions.card_store_failed', ['error' => $exception->getMessage()]);
-            return $this->cardError(null, 'The card could not be saved. Check the database patch and try again.');
+            return $this->cardError(null, 'The card could not be saved. Please try again.');
         }
 
         return $this->redirect(route('admin.home-promotions.index'))->with('_success', trans('common.saved'));
@@ -77,7 +77,7 @@ class HomePromotionController extends Controller
             return $this->cardError($id, $exception->getMessage());
         } catch (Throwable $exception) {
             logger('home_promotions.card_update_failed', ['error' => $exception->getMessage(), 'id' => $id]);
-            return $this->cardError($id, 'The card could not be saved. Check the database patch and try again.');
+            return $this->cardError($id, 'The card could not be saved. Please try again.');
         }
 
         return $this->redirect(route('admin.home-promotions.index'))->with('_success', trans('common.saved'));
@@ -153,7 +153,7 @@ class HomePromotionController extends Controller
             return $this->popupError($id, $exception->getMessage());
         } catch (Throwable $exception) {
             logger('home_promotions.popup_save_failed', ['error' => $exception->getMessage(), 'id' => $id]);
-            return $this->popupError($id, 'The popup could not be saved. Check the database patch and try again.');
+            return $this->popupError($id, 'The popup could not be saved. Please try again.');
         }
 
         return $this->redirect(route('admin.home-promotions.index'))->with('_success', trans('common.saved'));

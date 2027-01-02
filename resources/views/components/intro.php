@@ -20,4 +20,3 @@ $introParts = ['L', 'u', 'f', 'l2', 'y'];
         <?php endforeach; ?>
     </div>
 </section>
-<div id="wipe-curtain" aria-hidden="true"></div>

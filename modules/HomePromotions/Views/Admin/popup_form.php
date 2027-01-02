@@ -17,7 +17,6 @@ $action = $popup === null
 <form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="stack admin-form hp-admin-form" data-promotion-target-form>
     <?= csrf_field() ?>
     <input type="hidden" name="target_type" value="url">
-    <div class="admin-hint"><?= e(trans('home_promotions.database_note')) ?></div>
 
     <fieldset class="admin-section">
         <legend><?= e(trans('home_promotions.image')) ?></legend>
@@ -36,6 +35,7 @@ $action = $popup === null
                   data-invalid="<?= e(trans('home_promotions.image_invalid')) ?>"
                   data-checking="<?= e(trans('home_promotions.image_checking')) ?>"></span>
             <p class="admin-hint"><?= e(trans('home_promotions.image_popup_hint')) ?></p>
+            <p class="admin-hint"><?= e(trans('home_promotions.image_popup_optimization_hint')) ?></p>
             <p class="admin-hint hp-image-validation" data-image-validation role="alert" hidden></p>
         </div>
     </fieldset>

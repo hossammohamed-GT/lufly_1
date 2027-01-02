@@ -18,8 +18,7 @@
   const body = document.body;
   const inkCanvas = document.getElementById('ink-canvas');
   const logoWrap = document.getElementById('logo-wrap');
-  const wipeCurtain = document.getElementById('wipe-curtain');
-  if (!inkCanvas || !logoWrap || !wipeCurtain) {
+  if (!inkCanvas || !logoWrap) {
     root.classList.remove('has-intro');
     body.classList.remove('intro-locked');
     notifyFinished();
@@ -35,6 +34,8 @@
   let introTimers = [];
   let introRunning = false;
   let finished = false;
+  const EXIT_START = 6350;
+  const EXIT_DURATION = 800;
 
       class WatercolorInkEngine {
         constructor(canvas) {
@@ -166,10 +167,13 @@
     }
   }
 
-  function resetCurtain() {
-    wipeCurtain.classList.remove('step-up', 'step-left');
-    wipeCurtain.style.transition = 'none';
-    wipeCurtain.style.transform = 'translate3d(0, 102%, 0)';
+  function complete() {
+    intro.classList.add('is-hidden');
+    intro.classList.remove('is-exiting');
+    logoWrap.classList.remove('is-exiting');
+    body.classList.remove('intro-locked');
+    root.classList.remove('has-intro');
+    notifyFinished();
   }
 
   function finish(animate) {
@@ -178,23 +182,17 @@
     introRunning = false;
     clearIntro();
     disposeIntroGL();
-    intro.classList.add('is-hidden');
-    body.classList.remove('intro-locked');
-    root.classList.remove('has-intro');
 
-    if (animate) {
-      wipeCurtain.classList.remove('step-up');
-      wipeCurtain.classList.add('step-left');
-      introTimers.push(setTimeout(() => {
-        resetCurtain();
-        wipeCurtain.style.display = 'none';
-        notifyFinished();
-      }, 800));
-    } else {
-      resetCurtain();
-      wipeCurtain.style.display = 'none';
-      notifyFinished();
+    if (animate && !reducedMotion) {
+      // Fade the whole scene while the logo gently scales and blurs away.
+      // Keep the scroll lock until the website is ready to be revealed.
+      intro.classList.add('is-exiting');
+      logoWrap.classList.add('is-exiting');
+      introTimers.push(setTimeout(complete, EXIT_DURATION));
+      return;
     }
+
+    complete();
   }
 
   function playIntro() {
@@ -205,12 +203,10 @@
     root.classList.add('has-intro');
     body.classList.add('intro-locked');
     intro.classList.remove('is-hidden');
-    wipeCurtain.style.display = '';
+    intro.classList.remove('is-exiting');
     logoWrap.classList.remove('ink-phase');
-    resetCurtain();
-    void wipeCurtain.offsetWidth;
-    wipeCurtain.style.transition = '';
-    wipeCurtain.style.transform = '';
+    logoWrap.classList.remove('is-exiting');
+    void logoWrap.offsetWidth;
     letterGroups.forEach((group) => group.forEach((element) => {
       element.classList.remove('in');
       void element.offsetWidth;
@@ -224,8 +220,8 @@
     }
 
     const startTime = performance.now();
-    // Keep the ink as the final visual phase while shortening the initial
-    // white hold slightly. The remaining reveal/curtain timings stay intact.
+    // Keep the ink as the final visual phase, then smoothly fade the logo
+    // and scene instead of using a curtain transition.
     const inkStart = 1400;
     const inkDuration = 3900;
     letterGroups.forEach((group, index) => {
@@ -234,8 +230,7 @@
       }, 40 + index * 105));
     });
     introTimers.push(setTimeout(() => logoWrap.classList.add('ink-phase'), inkStart + 20));
-    introTimers.push(setTimeout(() => wipeCurtain.classList.add('step-up'), 6350));
-    introTimers.push(setTimeout(() => finish(true), 6950));
+    introTimers.push(setTimeout(() => finish(true), EXIT_START));
     introTimers.push(setTimeout(() => finish(false), 9000));
 
     const loop = (now) => {
@@ -243,14 +238,13 @@
       const elapsed = now - startTime;
       const phase = elapsed >= inkStart ? Math.min(1, (elapsed - inkStart) / inkDuration) : 0;
       inkEngine.render(elapsed * 0.001, phase);
-      if (elapsed < 6950) inkRafId = requestAnimationFrame(loop);
+      if (elapsed < EXIT_START) inkRafId = requestAnimationFrame(loop);
     };
     inkRafId = requestAnimationFrame(loop);
   }
 
   if (!root.classList.contains('has-intro') || reducedMotion) {
     intro.classList.add('is-hidden');
-    wipeCurtain.style.display = 'none';
     root.classList.remove('has-intro');
     body.classList.remove('intro-locked');
     notifyFinished();

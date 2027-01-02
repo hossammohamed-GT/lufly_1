@@ -26,6 +26,9 @@ return [
             'example_width' => 1280,
             'example_height' => 720,
             'orientation' => 'landscape',
+            // Large popup uploads are reduced proportionally, never upscaled.
+            'max_width' => 3840,
+            'max_height' => 2160,
         ],
     ],
 ];
