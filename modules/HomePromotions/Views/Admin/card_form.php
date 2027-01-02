@@ -12,7 +12,6 @@ $action = $card === null ? route('admin.home-promotions.cards.store') : route('a
 ?>
 <form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="stack admin-form hp-admin-form" data-promotion-target-form>
     <?= csrf_field() ?>
-    <div class="admin-hint"><?= e(trans('home_promotions.database_note')) ?></div>
 
     <fieldset class="admin-section">
         <legend><?= e(trans('home_promotions.image')) ?></legend>

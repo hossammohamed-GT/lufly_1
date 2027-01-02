@@ -2,6 +2,7 @@
 
 namespace Modules\HomePromotions\Services;
 
+use App\Services\ImageOptimizer;
 use App\Services\MediaService;
 use App\Services\SettingsService;
 use Core\Database\DatabaseManager;
@@ -31,6 +32,7 @@ class HomePromotionService
         private readonly SettingsService $settings,
         private readonly MediaService $media,
         private readonly Translator $translator,
+        private readonly ?ImageOptimizer $imageOptimizer = null,
     ) {
     }
 
@@ -673,31 +675,53 @@ class HomePromotionService
             ];
         }
 
-        // This check deliberately happens before UploadService::store().
-        $dimensions = $this->validateImage($file, $feature);
-        $collection = $feature === 'home' ? 'home-promotions' : 'home-popup';
-        $media = $this->media->storeFromUpload($file, $collection, $ownerId === null ? null : (int) $ownerId);
-        $mediaId = (int) $media->id;
+        $originalTmp = (string) $file['tmp_name'];
+        $temporaryPath = null;
         try {
-            $this->db->connection()->table('media')->where('id', $mediaId)->update([
+            // Validate the original before any file is moved. Popup images are
+            // then optimized before UploadService applies its size limit.
+            $dimensions = $this->validateImage($file, $feature);
+            if ($feature === 'popup') {
+                $optimizer = $this->imageOptimizer ?? new ImageOptimizer();
+                $file = $optimizer->optimize($file);
+                if ((string) $file['tmp_name'] !== $originalTmp) {
+                    $temporaryPath = (string) $file['tmp_name'];
+                }
+                // Verify the processed file as well, including its new
+                // dimensions, MIME type, extension, and orientation.
+                $dimensions = $this->validateImage($file, $feature);
+            }
+
+            $collection = $feature === 'home' ? 'home-promotions' : 'home-popup';
+            $media = $this->media->storeFromUpload($file, $collection, $ownerId === null ? null : (int) $ownerId);
+            $mediaId = (int) $media->id;
+            try {
+                $this->db->connection()->table('media')->where('id', $mediaId)->update([
+                    'width' => $dimensions['width'],
+                    'height' => $dimensions['height'],
+                    'meta' => json_encode([
+                        'feature' => $feature,
+                        'orientation' => $dimensions['orientation'],
+                    ], JSON_UNESCAPED_UNICODE),
+                ]);
+            } catch (Throwable $exception) {
+                $this->cleanupNewMedia($mediaId);
+                throw $exception;
+            }
+
+            return [
+                'path' => (string) $media->path,
                 'width' => $dimensions['width'],
                 'height' => $dimensions['height'],
-                'meta' => json_encode([
-                    'feature' => $feature,
-                    'orientation' => $dimensions['orientation'],
-                ], JSON_UNESCAPED_UNICODE),
-            ]);
-        } catch (Throwable $exception) {
-            $this->cleanupNewMedia($mediaId);
-            throw $exception;
+                'media_id' => $mediaId,
+            ];
+        } finally {
+            // UploadService may rename or copy the temporary optimized file.
+            // Remove it only when it still exists after that operation.
+            if ($temporaryPath !== null && is_file($temporaryPath)) {
+                @unlink($temporaryPath);
+            }
         }
-
-        return [
-            'path' => (string) $media->path,
-            'width' => $dimensions['width'],
-            'height' => $dimensions['height'],
-            'media_id' => $mediaId,
-        ];
     }
 
     private function cleanupNewMedia(?int $mediaId): void
